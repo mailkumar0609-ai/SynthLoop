@@ -305,6 +305,24 @@
     setTimeout(() => el.classList.remove('ring-2', 'ring-sky-400/70'), 1600);
   }
 
+  /* Whether the partner drug was pinned to the verified OpenTargets list. */
+  function drugVerificationMark(h) {
+    const status = h.drug_verification;
+    if (!status) return '';
+    if (status === 'VERIFIED') {
+      return `<span title="Verified in OpenTargets${h.partner_drug_chembl_id ? ' · ' + esc(h.partner_drug_chembl_id) : ''}"
+        class="inline-flex"><i data-lucide="badge-check" class="h-3.5 w-3.5 text-emerald-400/70"></i></span>`;
+    }
+    if (status === 'CORRECTED') {
+      return `<span title="Synthesizer proposed &quot;${esc(h.partner_drug_proposed)}&quot;; pinned to the verified entry"
+        class="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300">
+        <i data-lucide="wrench" class="h-2.5 w-2.5"></i>corrected from ${esc(h.partner_drug_proposed)}</span>`;
+    }
+    return `<span title="Not found in the verified OpenTargets drug list"
+      class="inline-flex items-center gap-1 rounded border border-rose-400/30 bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-300">
+      <i data-lucide="alert-triangle" class="h-2.5 w-2.5"></i>unverified</span>`;
+  }
+
   /* Node 3 (ClinicalTrials.gov) novelty tiers. */
   function noveltyTone(status) {
     const s = String(status || '').toUpperCase();
@@ -378,6 +396,7 @@
               <span class="text-sm font-extrabold tracking-tight text-white">${esc(h.primary_drug)}</span>
               <i data-lucide="plus" class="h-3.5 w-3.5 text-slate-600"></i>
               <span class="text-sm font-extrabold tracking-tight text-sky-300">${esc(h.partner_drug)}</span>
+              ${drugVerificationMark(h)}
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
               <span class="flex items-center gap-1.5 text-[11px] text-slate-500">

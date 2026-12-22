@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import difflib
 from pathlib import Path
 from typing import TypedDict, List, Dict, Any
 from dotenv import load_dotenv
@@ -124,6 +125,64 @@ def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
     report["hypotheses"] = hypotheses
     return {"final_report": report}
 
+# The synthesizer is told to use only drugs from the verified OpenTargets list,
+# but it restates them freely: the same run can yield Batoprtafib, Batoprotafib
+# and BATOPROTAFIB. That breaks the exact-pair matching in the rescoring node
+# below, which keys on drug names, so a learned rule silently stops applying.
+# Pinning each partner back to the verified entry happens here, deterministically.
+DRUG_MATCH_CUTOFF = 0.85
+
+def canonical_drug_index(targets_db: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Map upper-cased verified drug names to their canonical entry."""
+    index: Dict[str, Dict[str, Any]] = {}
+    for gene, info in (targets_db or {}).items():
+        if not isinstance(info, dict):
+            continue
+        for drug in info.get("known_drugs", []) or []:
+            name = str(drug.get("name", "")).strip()
+            if name:
+                index.setdefault(name.upper(), {
+                    "name": name,
+                    "chembl_id": drug.get("chembl_id"),
+                    "gene": gene,
+                })
+    return index
+
+def display_drug_name(name: str) -> str:
+    """OpenTargets stores names upper-cased. Title-case plain words for display
+    but leave codes such as SGX-523 or BMS-817378 untouched."""
+    return " ".join(w.capitalize() if w.isalpha() else w for w in str(name).split())
+
+def drug_pinning_node(state: SynthLoopState) -> Dict[str, Any]:
+    """Node 3 (Deterministic): pin partner drugs to the verified OpenTargets list."""
+    index = canonical_drug_index(state.get("targets_db", {}))
+    report = dict(state.get("final_report", {}))
+    hypotheses = [dict(h) for h in report.get("hypotheses", [])]
+
+    for h in hypotheses:
+        proposed = str(h.get("partner_drug", "")).strip()
+        entry = index.get(proposed.upper())
+        status = "VERIFIED"
+
+        if entry is None:
+            close = difflib.get_close_matches(
+                proposed.upper(), list(index), n=1, cutoff=DRUG_MATCH_CUTOFF
+            )
+            if close:
+                entry, status = index[close[0]], "CORRECTED"
+            else:
+                status = "UNVERIFIED"
+
+        h["partner_drug_proposed"] = proposed
+        h["drug_verification"] = status
+        if entry is not None:
+            h["partner_drug"] = display_drug_name(entry["name"])
+            h["partner_drug_chembl_id"] = entry["chembl_id"]
+            h["partner_drug_target_gene"] = entry["gene"]
+
+    report["hypotheses"] = hypotheses
+    return {"final_report": report}
+
 # A learned rule's weight_adjustment is applied here, deterministically, instead
 # of being left to the LLM to honour from the prompt. An exact-pair rule (the
 # same two drugs were logged in the lab) applies at full weight; a gene-level
@@ -184,12 +243,14 @@ def build_synthloop_graph():
     graph.add_node("scout", literature_scout_node)
     graph.add_node("synthesizer", hypothesis_synthesizer_node)
 
+    graph.add_node("pinner", drug_pinning_node)
     graph.add_node("rescorer", memory_rescoring_node)
     graph.add_node("verifier", trial_verifier_node)
 
     graph.set_entry_point("scout")
     graph.add_edge("scout", "synthesizer")
-    graph.add_edge("synthesizer", "rescorer")
+    graph.add_edge("synthesizer", "pinner")
+    graph.add_edge("pinner", "rescorer")
     graph.add_edge("rescorer", "verifier")
     graph.add_edge("verifier", END)
 
