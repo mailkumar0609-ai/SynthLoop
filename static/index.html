@@ -262,15 +262,27 @@
   }
 
   function influenceStrip(h) {
-    const hits = influencingRules(h);
+    /* The rescoring node reports exactly what it applied; prefer that over
+       guessing client-side, which is only a fallback for older cached reports. */
+    const applied = h.memory_adjustments;
+    const hits = Array.isArray(applied)
+      ? applied.map((a) => ({
+          r: (state.rules || []).find((x) => x.rule_id === a.rule_id) || {
+            rule_id: a.rule_id, rule_type: a.rule_type, condition_and_lesson: '',
+          },
+          kind: a.basis === 'exact pair' ? 'pair' : 'gene',
+          weight: Number(a.applied_weight) || 0,
+          basis: a.basis,
+        }))
+      : influencingRules(h);
     if (!hits.length) return '';
-    const chips = hits.map(({ r, kind }) => {
+    const chips = hits.map(({ r, kind, weight, basis }) => {
       const boost = String(r.rule_type).toUpperCase() === 'BOOST';
       const tone = boost
         ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
         : 'border-rose-400/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20';
-      const w = Number(r.weight_adjustment) || 0;
-      const why = kind === 'pair' ? 'this exact pair' : `${esc(r.target_gene)} target`;
+      const w = weight !== undefined ? weight : (Number(r.weight_adjustment) || 0);
+      const why = basis || (kind === 'pair' ? 'this exact pair' : `${esc(r.target_gene)} target`);
       return `<button data-rule="${esc(r.rule_id)}" title="${esc(r.condition_and_lesson)}"
         class="rule-chip inline-flex items-center gap-1.5 rounded-lg border ${tone} px-2 py-1 text-[10px] font-bold transition">
         <i data-lucide="${boost ? 'trending-up' : 'trending-down'}" class="h-2.5 w-2.5"></i>
@@ -352,6 +364,8 @@
       const c = Number(h.confidence_score) || 0;
       const [bar, fg, chip] = confTone(c);
       const pct = Math.round(c * 100);
+      const baseRaw = h.base_confidence_score;
+      const basePct = (baseRaw === undefined || baseRaw === null) ? null : Math.round(Number(baseRaw) * 100);
       const pmids = (h.supporting_pmids || []);
       return `
       <article class="animate-slideup overflow-hidden rounded-2xl border border-white/8 glass shadow-xl shadow-black/20 transition hover:border-white/15" style="animation-delay:${i * 70}ms">
@@ -374,9 +388,14 @@
             </div>
           </div>
           <div class="w-full shrink-0 sm:w-40">
-            <div class="mb-1 flex items-baseline justify-between">
+            <div class="mb-1 flex items-baseline justify-between gap-2">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-600">Confidence</span>
-              <span class="font-mono text-sm font-bold ${fg}">${pct}%</span>
+              <span class="flex items-baseline gap-1.5">
+                ${basePct !== null && basePct !== pct
+                  ? `<span class="font-mono text-[10px] text-slate-600 line-through">${basePct}%</span>
+                     <i data-lucide="arrow-right" class="h-2.5 w-2.5 self-center text-slate-600"></i>` : ''}
+                <span class="font-mono text-sm font-bold ${fg}">${pct}%</span>
+              </span>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
               <div class="h-full rounded-full bg-gradient-to-r ${bar} transition-[width] duration-700" style="width:${pct}%"></div>

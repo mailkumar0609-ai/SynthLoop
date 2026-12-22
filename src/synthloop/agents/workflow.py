@@ -123,15 +123,74 @@ def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
         h["clinical_trials"] = trial_info["trials"]
     report["hypotheses"] = hypotheses
     return {"final_report": report}
+
+# A learned rule's weight_adjustment is applied here, deterministically, instead
+# of being left to the LLM to honour from the prompt. An exact-pair rule (the
+# same two drugs were logged in the lab) applies at full weight; a gene-level
+# rule generalises from one experiment to every hypothesis hitting that target,
+# so it applies at GENE_MATCH_DAMPING. Set that to 1.0 for undamped weights.
+GENE_MATCH_DAMPING = 0.5
+
+def rule_bearing_on(rule: Dict[str, Any], hypothesis: Dict[str, Any]):
+    """Return (basis, factor) if this rule bears on this hypothesis, else None."""
+    source = str(rule.get("source_feedback", "")).lower()
+    primary = str(hypothesis.get("primary_drug", "")).lower()
+    partner = str(hypothesis.get("partner_drug", "")).lower()
+    if primary and partner and primary in source and partner in source:
+        return ("exact pair", 1.0)
+
+    gene = str(rule.get("target_gene", "")).upper()
+    if gene and gene == str(hypothesis.get("target_bypass_gene", "")).upper():
+        return (f"{gene} target", GENE_MATCH_DAMPING)
+    return None
+
+def memory_rescoring_node(state: SynthLoopState) -> Dict[str, Any]:
+    """Node 4 (Deterministic): apply learned weight adjustments, then re-rank."""
+    report = dict(state.get("final_report", {}))
+    hypotheses = [dict(h) for h in report.get("hypotheses", [])]
+    rules = state.get("learned_rules", []) or []
+
+    for h in hypotheses:
+        base = float(h.get("confidence_score", 0.0) or 0.0)
+        applied, delta = [], 0.0
+        for rule in rules:
+            bearing = rule_bearing_on(rule, h)
+            if not bearing:
+                continue
+            basis, factor = bearing
+            weight = float(rule.get("weight_adjustment", 0.0) or 0.0) * factor
+            delta += weight
+            applied.append({
+                "rule_id": rule.get("rule_id"),
+                "rule_type": rule.get("rule_type"),
+                "basis": basis,
+                "applied_weight": round(weight, 3),
+            })
+        h["base_confidence_score"] = round(base, 3)
+        h["confidence_score"] = round(min(1.0, max(0.0, base + delta)), 3)
+        h["memory_adjustments"] = applied
+
+    # Re-rank so a boost or penalty actually moves a hypothesis. Python's sort
+    # is stable, so ties keep the synthesizer's original ordering.
+    hypotheses.sort(key=lambda x: x["confidence_score"], reverse=True)
+    for position, h in enumerate(hypotheses, start=1):
+        h["rank"] = position
+
+    report["hypotheses"] = hypotheses
+    return {"final_report": report}
+
 def build_synthloop_graph():
     graph = StateGraph(SynthLoopState)
     graph.add_node("scout", literature_scout_node)
     graph.add_node("synthesizer", hypothesis_synthesizer_node)
 
+    graph.add_node("rescorer", memory_rescoring_node)
+    graph.add_node("verifier", trial_verifier_node)
+
     graph.set_entry_point("scout")
     graph.add_edge("scout", "synthesizer")
-    graph.add_node("verifier", trial_verifier_node)
-    graph.add_edge("synthesizer", "verifier")
+    graph.add_edge("synthesizer", "rescorer")
+    graph.add_edge("rescorer", "verifier")
     graph.add_edge("verifier", END)
 
     return graph.compile()
