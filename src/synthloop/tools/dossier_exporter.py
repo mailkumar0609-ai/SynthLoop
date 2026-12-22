@@ -50,7 +50,7 @@ class DossierExporter:
         else:
             for h in data["hypotheses"]:
                 pmids = ", ".join(
-                    [f"[PMID:{p}](https://nih.gov{p}/)" for p in h.get("supporting_pmids", [])]
+                    [f"[PMID:{p}](https://pubmed.ncbi.nlm.nih.gov/{p}/)" for p in h.get("supporting_pmids", [])]
                 ) or "N/A"
                 novelty = h.get("novelty_status", "Not checked")
                 lines.extend([

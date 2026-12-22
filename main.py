@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -37,6 +37,7 @@ load_dotenv()
 
 from synthloop.agents.workflow import build_synthloop_graph, get_model_for_role  # noqa: E402
 from synthloop.memory.reflection_loop import ContinuousLearningMemory  # noqa: E402
+from synthloop.tools.dossier_exporter import DossierExporter  # noqa: E402
 from synthloop.tools.opentargets_client import OpenTargetsClient  # noqa: E402
 from synthloop.tools.pubmed_client import PubMedClient  # noqa: E402
 
