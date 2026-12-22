@@ -63,9 +63,9 @@ class OpenTargetsClient:
                 drug {
                   id
                   name
-                  maximumClinicalTrialPhase
+                  drugType
+                  maximumClinicalStage
                 }
-                mechanismOfAction
               }
             }
           }
@@ -90,8 +90,8 @@ class OpenTargetsClient:
                 seen_drugs[d_name] = {
                     "chembl_id": drug.get("id"),
                     "name": d_name,
-                    "max_phase": drug.get("maximumClinicalTrialPhase"),
-                    "mechanism": row.get("mechanismOfAction")
+                    "drug_type": drug.get("drugType"),
+                    "max_stage": drug.get("maximumClinicalStage")
                 }
 
         pathways = [
