@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, List
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
@@ -29,6 +30,23 @@ class DossierExporter:
             "rules": rules,
             "targets": targets,
         }
+
+    @staticmethod
+    def _drug_identity(hypothesis: Dict[str, Any]) -> str:
+        """Where the partner drug sits in the verified OpenTargets list. Reports
+        predating the pinning node carry no verification, so this is optional."""
+        status = hypothesis.get("drug_verification")
+        if not status:
+            return ""
+        if status == "UNVERIFIED":
+            return "not found in the verified OpenTargets drug list"
+
+        text = "verified in OpenTargets"
+        proposed = hypothesis.get("partner_drug_proposed")
+        if status == "CORRECTED" and proposed:
+            text = f'corrected from "{proposed}", {text}'
+        chembl = hypothesis.get("partner_drug_chembl_id")
+        return f"{text} ({chembl})" if chembl else text
 
     @staticmethod
     def _provenance(hypothesis: Dict[str, Any]) -> Dict[str, Any]:
@@ -86,6 +104,9 @@ class DossierExporter:
                     f"- **Bypass Target Gene:** `{h['target_bypass_gene']}`",
                     confidence,
                 ])
+                identity = self._drug_identity(h)
+                if identity:
+                    lines.append(f"- **Partner Drug:** {h['partner_drug']} — {identity}")
                 if prov["detail"]:
                     lines.append(f"- **Memory Adjustment:** {prov['detail']}")
                 lines.extend([
@@ -205,6 +226,12 @@ class DossierExporter:
                 )
                 story.append(Paragraph(header_text, body_style))
                 story.append(Paragraph(f"<b>Trial Novelty:</b> {novelty} &nbsp;|&nbsp; <b>PMIDs:</b> {pmids}", meta_style))
+                identity = self._drug_identity(h)
+                if identity:
+                    story.append(Paragraph(
+                        f"<b>Partner Drug:</b> {escape(h['partner_drug'])} — {escape(identity)}",
+                        meta_style
+                    ))
                 if prov["detail"]:
                     story.append(Paragraph(f"<b>Memory Adjustment:</b> {prov['detail']}", meta_style))
                 story.append(Spacer(1, 3))
