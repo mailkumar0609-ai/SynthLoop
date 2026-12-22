@@ -18,26 +18,45 @@ class SynthLoopState(TypedDict):
     query: str
     papers: List[Dict[str, Any]]
     targets_db: Dict[str, Any]
+    learned_rules: List[Dict[str, Any]]
     extracted_triples: List[Dict[str, Any]]
     final_report: Dict[str, Any]
 
 def get_active_model() -> str:
-    """Automatically select DeepSeek API or any active key in .env."""
-    if os.getenv("DEEPSEEK_API_KEY") and "your_" not in os.getenv("DEEPSEEK_API_KEY", ""):
-        return "deepseek/deepseek-chat"
-    if os.getenv("ANTHROPIC_API_KEY") and "your_" not in os.getenv("ANTHROPIC_API_KEY", ""):
-        return "claude-3-5-sonnet-20241022"
-    if os.getenv("GEMINI_API_KEY") and "your_" not in os.getenv("GEMINI_API_KEY", ""):
-        return "gemini/gemini-2.5-flash"
-    if os.getenv("USE_OLLAMA", "").lower() == "true":
-        return os.getenv("OLLAMA_MODEL", "ollama/deepseek-r1:8b")
-    raise RuntimeError("No valid DEEPSEEK_API_KEY found in .env")
+    """Use DeepSeek V4.1 Flash 1214 on OpenRouter."""
+    or_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if or_key and "your_" not in or_key:
+        return os.getenv("OPENROUTER_MODEL", "openrouter/deepseek/deepseek-v4.1-flash-1214").strip()
+    raise RuntimeError("No valid OPENROUTER_API_KEY found in .env")
+
+def call_llm_with_fallback(prompt: str, temperature: float = 0.1) -> str:
+    """Call DeepSeek V4.1 Flash 1214 on OpenRouter, falling back to free model if balance is $0."""
+    primary_model = get_active_model()
+    try:
+        res = completion(
+            model=primary_model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=temperature,
+        )
+        return res.choices[0].message.content
+    except Exception as e:
+        if "402" in str(e) or "credits" in str(e).lower() or "balance" in str(e).lower():
+            fallback = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            print(f"[INFO] OpenRouter balance is $0 for {primary_model}; falling back to {fallback}...")
+            res = completion(
+                model=fallback,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=temperature,
+            )
+            return res.choices[0].message.content
+        raise
 
 def clean_json_output(raw_text: str) -> str:
-    """Strip any reasoning tags or markdown fences so Pydantic parses cleanly."""
+    """Strip reasoning tags and markdown fences so Pydantic parses cleanly."""
     cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.MULTILINE).strip()
-    return cleaned
+    match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+    return match.group(0) if match else cleaned
 
 def literature_scout_node(state: SynthLoopState) -> Dict[str, Any]:
     """Node 1: Extract structured resistance triples from cached PubMed abstracts."""
@@ -50,42 +69,38 @@ def literature_scout_node(state: SynthLoopState) -> Dict[str, Any]:
         "You are an oncology research scientist. Extract structured drug-resistance mechanisms "
         "from the PubMed abstracts below. Only extract mechanisms explicitly supported by the text "
         "and include the exact PMID.\n"
-        f"Return ONLY valid JSON matching this schema:\n{schema_hint}\n\n"
+        f"Return ONLY valid JSON matching this schema (no markdown, no explanation):\n{schema_hint}\n\n"
         f"Abstracts:\n{papers_text}"
     )
 
-    response = completion(
-        model=get_active_model(),
-        messages=[{"role": "user", "content": prompt}],
-        response_format={"type": "json_object"},
-        temperature=0.1,
-    )
-
-    raw = clean_json_output(response.choices[0].message.content)
+    raw_response = call_llm_with_fallback(prompt, temperature=0.1)
+    raw = clean_json_output(raw_response)
     parsed = ScoutExtractionResult.model_validate_json(raw)
     return {"extracted_triples": [t.model_dump() for t in parsed.triples]}
 
 def hypothesis_synthesizer_node(state: SynthLoopState) -> Dict[str, Any]:
-    """Node 2: Cross-reference extracted bypass genes against verified OpenTargets drugs."""
+    """Node 2: Cross-reference bypass genes against OpenTargets drugs + Continuous Learning Rules."""
     schema_hint = json.dumps(HypothesisReport.model_json_schema(), indent=2)
+    learned_rules = state.get("learned_rules", [])
+    rules_block = (
+        json.dumps(learned_rules, indent=2)
+        if learned_rules
+        else "No prior experimental feedback rules recorded yet."
+    )
+
     prompt = (
         f"Target Query: {state['query']}\n\n"
         f"Extracted Literature Resistance Triples:\n{json.dumps(state['extracted_triples'], indent=2)}\n\n"
         f"Verified OpenTargets Drug & Pathway Database:\n{json.dumps(state['targets_db'], indent=2)}\n\n"
+        f"CONTINUOUS LEARNING MEMORY:\n{rules_block}\n\n"
         "Synthesize and rank the top 3 combination therapy hypotheses to overcome resistance. "
         "CRITICAL RULE: Only recommend partner_drugs that appear in the Verified OpenTargets Drug Database above, "
         "and cite exact supporting_pmids from the extracted triples.\n"
-        f"Return ONLY valid JSON matching this schema:\n{schema_hint}"
+        f"Return ONLY valid JSON matching this schema (no markdown, no explanation):\n{schema_hint}"
     )
 
-    response = completion(
-        model=get_active_model(),
-        messages=[{"role": "user", "content": prompt}],
-        response_format={"type": "json_object"},
-        temperature=0.2,
-    )
-
-    raw = clean_json_output(response.choices[0].message.content)
+    raw_response = call_llm_with_fallback(prompt, temperature=0.2)
+    raw = clean_json_output(raw_response)
     report = HypothesisReport.model_validate_json(raw)
     return {"final_report": report.model_dump()}
 
@@ -107,12 +122,16 @@ if __name__ == "__main__":
     with open(data_dir / "bypass_targets.json", "r", encoding="utf-8") as f:
         targets_db = json.load(f)
 
-    print(f"Running SynthLoop Phase 3 using model: {get_active_model()}...")
+    rules_file = data_dir / "heuristic_memory.json"
+    learned_rules = json.loads(rules_file.read_text(encoding="utf-8")) if rules_file.exists() else []
+
+    print(f"Running SynthLoop via {get_active_model()} (Active Heuristic Rules: {len(learned_rules)})...")
     app = build_synthloop_graph()
     result = app.invoke({
         "query": "KRAS G12C inhibitor acquired resistance combinations",
         "papers": papers,
         "targets_db": targets_db,
+        "learned_rules": learned_rules,
         "extracted_triples": [],
         "final_report": {}
     })
