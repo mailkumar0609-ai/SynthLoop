@@ -31,7 +31,7 @@ def get_model_for_role(role: str) -> str:
     if role == "scout":
         return os.getenv("SCOUT_MODEL", "openrouter/deepseek/deepseek-chat").strip()
     # Synthesizer & Reflection Agent use Claude for deep scientific reasoning
-    return os.getenv("REASONING_MODEL", "openrouter/anthropic/claude-sonnet-4-6").strip()
+    return os.getenv("REASONING_MODEL", "openrouter/anthropic/claude-opus-5.5").strip()
 
 def call_llm_with_fallback(prompt: str, role: str = "reasoning", temperature: float = 0.1) -> str:
     """Call role-specific OpenRouter model, falling back to DeepSeek if credits/rate limits occur."""
@@ -42,6 +42,7 @@ def call_llm_with_fallback(prompt: str, role: str = "reasoning", temperature: fl
             model=primary_model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
+            max_tokens=8192,
         )
         return res.choices[0].message.content
     except Exception as e:
@@ -51,6 +52,7 @@ def call_llm_with_fallback(prompt: str, role: str = "reasoning", temperature: fl
                 model=fallback_model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=temperature,
+            max_tokens=8192,
             )
             return res.choices[0].message.content
         raise
