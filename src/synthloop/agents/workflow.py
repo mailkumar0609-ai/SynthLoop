@@ -110,6 +110,19 @@ def hypothesis_synthesizer_node(state: SynthLoopState) -> Dict[str, Any]:
     report = HypothesisReport.model_validate_json(raw)
     return {"final_report": report.model_dump()}
 
+from synthloop.tools.clinicaltrials_client import ClinicalTrialsClient
+
+def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
+    """Node 3 (Deterministic): Enrich each hypothesis with live ClinicalTrials.gov novelty status."""
+    ct = ClinicalTrialsClient()
+    report = dict(state.get("final_report", {}))
+    hypotheses = report.get("hypotheses", [])
+    for h in hypotheses:
+        trial_info = ct.check_combination_trials(h["primary_drug"], h["partner_drug"])
+        h["novelty_status"] = trial_info["novelty_status"]
+        h["clinical_trials"] = trial_info["trials"]
+    report["hypotheses"] = hypotheses
+    return {"final_report": report}
 def build_synthloop_graph():
     graph = StateGraph(SynthLoopState)
     graph.add_node("scout", literature_scout_node)
@@ -117,7 +130,9 @@ def build_synthloop_graph():
 
     graph.set_entry_point("scout")
     graph.add_edge("scout", "synthesizer")
-    graph.add_edge("synthesizer", END)
+    graph.add_node("verifier", trial_verifier_node)
+    graph.add_edge("synthesizer", "verifier")
+    graph.add_edge("verifier", END)
 
     return graph.compile()
 
