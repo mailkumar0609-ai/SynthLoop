@@ -4,7 +4,8 @@ from typing import Dict, Any, Optional
 import requests
 
 class OpenTargetsClient:
-    BASE_URL = "https://opentargets.org"
+    BASE_HOST = "api.platform.opentargets.org"
+    BASE_URL = f"https://{BASE_HOST}/api/v4/graphql"
 
     def __init__(self):
         self.headers = {
@@ -77,7 +78,6 @@ class OpenTargetsClient:
         res.raise_for_status()
         target_data = res.json().get("data", {}).get("target", {})
 
-        # Deduplicate known drugs cleanly
         seen_drugs = {}
         for row in target_data.get("knownDrugs", {}).get("rows", []):
             drug = row.get("drug", {})
@@ -120,7 +120,6 @@ class OpenTargetsClient:
 
 if __name__ == "__main__":
     ot = OpenTargetsClient()
-    # Core KRAS G12C target + common bypass resistance drivers (MET, EGFR, PTPN11/SHP2)
     profiles = ot.fetch_and_cache_targets(["KRAS", "MET", "EGFR", "PTPN11"])
     print(f"[OK] Cached {len(profiles)} target profiles to data/bypass_targets.json")
     for sym, info in profiles.items():
