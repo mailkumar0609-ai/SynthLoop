@@ -1,4 +1,4 @@
-"""SynthLoop API — Adaptive Cancer Drug Resistance & Combination Copilot.
+"""SynthLoop API â€” Adaptive Cancer Drug Resistance & Combination Copilot.
 
 Serves the single-page frontend at "/" and exposes:
   GET  /api/state     -> cached hypothesis report + learned heuristic rules + presets
@@ -240,6 +240,26 @@ def feedback(req: FeedbackRequest) -> Dict[str, Any]:
     return {"rule": rule, "learned_rules": memory.load_rules()}
 
 
+
+@app.get("/api/export/markdown")
+def export_dossier_markdown():
+    exporter = DossierExporter(DATA_DIR)
+    md_text = exporter.generate_markdown()
+    return Response(
+        content=md_text,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="SynthLoop_Scientist_Dossier.md"'}
+    )
+
+@app.get("/api/export/pdf")
+def export_dossier_pdf():
+    exporter = DossierExporter(DATA_DIR)
+    pdf_bytes = exporter.generate_pdf_bytes()
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="SynthLoop_Scientist_Dossier.pdf"'}
+    )
 if __name__ == "__main__":
     import uvicorn
 
