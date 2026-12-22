@@ -30,6 +30,26 @@ class DossierExporter:
             "targets": targets,
         }
 
+    @staticmethod
+    def _provenance(hypothesis: Dict[str, Any]) -> Dict[str, Any]:
+        """How a confidence score was reached: the synthesizer's own value and
+        the learned rules the rescoring node then applied to it. Older reports
+        predate the rescoring node and carry neither, so both are optional."""
+        score = hypothesis.get("confidence_score")
+        base = hypothesis.get("base_confidence_score")
+        applied = hypothesis.get("memory_adjustments") or []
+        detail = "; ".join(
+            f"{a.get('rule_id', 'unknown rule')} "
+            f"{float(a.get('applied_weight') or 0):+g} ({a.get('basis', 'n/a')})"
+            for a in applied
+        )
+        return {
+            "score": score,
+            "base": base,
+            "moved": base is not None and bool(applied) and base != score,
+            "detail": detail,
+        }
+
     def generate_markdown(self) -> str:
         """Render a structured, citation-backed Markdown Scientist Dossier."""
         data = self._load_payload()
@@ -53,10 +73,22 @@ class DossierExporter:
                     [f"[PMID:{p}](https://pubmed.ncbi.nlm.nih.gov/{p}/)" for p in h.get("supporting_pmids", [])]
                 ) or "N/A"
                 novelty = h.get("novelty_status", "Not checked")
+                prov = self._provenance(h)
+                confidence = f"- **Confidence Score:** `{prov['score']}`"
+                if prov["moved"]:
+                    confidence += (
+                        f" — raised from `{prov['base']}`"
+                        if prov["score"] > prov["base"]
+                        else f" — lowered from `{prov['base']}`"
+                    ) + " by continuous-learning memory"
                 lines.extend([
                     f"### #{h['rank']}: {h['primary_drug']} + {h['partner_drug']}",
                     f"- **Bypass Target Gene:** `{h['target_bypass_gene']}`",
-                    f"- **Confidence Score:** `{h['confidence_score']}`",
+                    confidence,
+                ])
+                if prov["detail"]:
+                    lines.append(f"- **Memory Adjustment:** {prov['detail']}")
+                lines.extend([
                     f"- **ClinicalTrials.gov Status:** {novelty}",
                     f"- **Literature Evidence:** {pmids}",
                     f"- **Mechanistic Rationale:** {h['biological_rationale']}",
@@ -161,12 +193,20 @@ class DossierExporter:
             for h in data["hypotheses"]:
                 pmids = ", ".join(h.get("supporting_pmids", [])) or "N/A"
                 novelty = h.get("novelty_status", "Not checked")
+                prov = self._provenance(h)
+                # The arrow stays ASCII: the built-in Type 1 fonts are WinAnsi
+                # encoded and have no glyph for U+2192.
+                confidence = (
+                    f"{prov['base']} -&gt; {prov['score']}" if prov["moved"] else f"{prov['score']}"
+                )
                 header_text = (
                     f"<b>#{h['rank']}: {h['primary_drug']} + {h['partner_drug']}</b> "
-                    f"(Target: {h['target_bypass_gene']} | Confidence: {h['confidence_score']})"
+                    f"(Target: {h['target_bypass_gene']} | Confidence: {confidence})"
                 )
                 story.append(Paragraph(header_text, body_style))
                 story.append(Paragraph(f"<b>Trial Novelty:</b> {novelty} &nbsp;|&nbsp; <b>PMIDs:</b> {pmids}", meta_style))
+                if prov["detail"]:
+                    story.append(Paragraph(f"<b>Memory Adjustment:</b> {prov['detail']}", meta_style))
                 story.append(Spacer(1, 3))
                 story.append(Paragraph(h["biological_rationale"], body_style))
                 story.append(Spacer(1, 10))
