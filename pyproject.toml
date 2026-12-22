@@ -1,4 +1,4 @@
-﻿[build-system]
+[build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "synthloop"
 version = "0.1.0"
 description = "Adaptive Cancer Drug Resistance & Combination Copilot"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
 where = ["src"]

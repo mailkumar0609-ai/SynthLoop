@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SynthLoop — Cancer Resistance Combination Copilot</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+        colors: {
+          ink: { 950: '#07090f', 900: '#0b0f17', 850: '#111724', 800: '#161e2e', 700: '#1f2a3d' },
+        },
+        keyframes: {
+          slideup: { '0%': { opacity: 0, transform: 'translateY(12px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+          fadein: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+        },
+        animation: { slideup: 'slideup .35s ease-out both', fadein: 'fadein .2s ease-out both' },
+      },
+    },
+  };
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  body { background:
+      radial-gradient(1100px 600px at 12% -8%, rgba(56,189,248,.10), transparent 60%),
+      radial-gradient(900px 520px at 88% 0%, rgba(167,139,250,.10), transparent 58%),
+      #07090f; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #243149; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #32425f; }
+  .glass { background: rgba(17,23,36,.72); backdrop-filter: blur(10px); }
+  [x-cloak] { display: none !important; }
+</style>
+</head>
+<body class="min-h-screen font-sans text-slate-200 antialiased">
+
+<!-- ░░ HEADER ░░ -->
+<header class="sticky top-0 z-30 border-b border-white/5 glass">
+  <div class="mx-auto flex max-w-[1500px] items-center gap-4 px-6 py-3">
+    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-violet-500 shadow-lg shadow-sky-500/20">
+      <i data-lucide="dna" class="h-5 w-5 text-ink-950"></i>
+    </div>
+    <div class="min-w-0">
+      <h1 class="truncate text-[15px] font-extrabold tracking-tight text-white">SynthLoop</h1>
+      <p class="truncate text-[11px] text-slate-500">Adaptive Cancer Drug Resistance &amp; Combination Copilot</p>
+    </div>
+    <div class="ml-auto flex items-center gap-2 text-[11px]">
+      <span id="model-scout" class="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-medium text-slate-400 sm:inline-flex"></span>
+      <span id="model-reason" class="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-medium text-slate-400 lg:inline-flex"></span>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-[1500px] px-6 py-6">
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+
+    <!-- ░░ LEFT COLUMN ░░ -->
+    <div class="space-y-6">
+
+      <!-- ── Preset selector ── -->
+      <section class="rounded-2xl border border-white/8 glass p-5 shadow-xl shadow-black/20">
+        <div class="mb-4 flex items-center gap-2">
+          <i data-lucide="target" class="h-4 w-4 text-sky-400"></i>
+          <h2 class="text-sm font-bold tracking-tight text-white">Resistance Scenario</h2>
+          <span class="rounded-md bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300">Presets</span>
+        </div>
+
+        <div id="presets" class="grid grid-cols-1 gap-3 sm:grid-cols-3"></div>
+
+        <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div>
+            <label for="query" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Research Query</label>
+            <input id="query" type="text" placeholder="KRAS G12C inhibitor acquired resistance combinations"
+              class="w-full rounded-xl border border-white/10 bg-ink-950/60 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20" />
+          </div>
+          <div>
+            <label for="genes" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Bypass Genes <span class="font-normal normal-case tracking-normal text-slate-600">(comma separated HGNC)</span></label>
+            <input id="genes" type="text" placeholder="KRAS, MET, EGFR, PTPN11"
+              class="w-full rounded-xl border border-white/10 bg-ink-950/60 px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20" />
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-4">
+          <button id="fresh-toggle" type="button" role="switch" aria-checked="false"
+            class="group flex items-center gap-3 rounded-xl border border-white/10 bg-ink-950/50 px-3.5 py-2.5 transition hover:border-white/20">
+            <span id="fresh-track" class="relative h-5 w-9 shrink-0 rounded-full bg-slate-700 transition">
+              <span id="fresh-knob" class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"></span>
+            </span>
+            <span class="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+              <i data-lucide="satellite-dish" class="h-3.5 w-3.5 text-slate-500"></i>
+              Fetch Fresh PubMed &amp; OpenTargets
+            </span>
+          </button>
+
+          <button id="run-btn" type="button"
+            class="ml-auto inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-violet-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 transition hover:brightness-110 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50">
+            <i data-lucide="flask-conical" class="h-4 w-4"></i>
+            <span id="run-label">Generate Hypotheses</span>
+          </button>
+        </div>
+
+        <p id="source-note" class="mt-3 hidden items-center gap-1.5 text-[11px] text-slate-500"></p>
+      </section>
+
+      <!-- ── Hypotheses ── -->
+      <section>
+        <div class="mb-3 flex items-center gap-2 px-1">
+          <i data-lucide="layers" class="h-4 w-4 text-violet-400"></i>
+          <h2 class="text-sm font-bold tracking-tight text-white">Ranked Combination Hypotheses</h2>
+          <span id="hyp-query" class="truncate text-[11px] text-slate-600"></span>
+        </div>
+        <div id="hypotheses" class="space-y-4"></div>
+      </section>
+    </div>
+
+    <!-- ░░ RIGHT SIDEBAR — Continuous Learning Memory ░░ -->
+    <aside class="xl:sticky xl:top-[70px] xl:h-[calc(100vh-90px)]">
+      <div class="flex h-full flex-col rounded-2xl border border-white/8 glass shadow-xl shadow-black/20">
+        <div class="flex items-center gap-2 border-b border-white/5 px-5 py-4">
+          <i data-lucide="brain-circuit" class="h-4 w-4 text-emerald-400"></i>
+          <h2 class="text-sm font-bold tracking-tight text-white">Learning Memory</h2>
+          <span id="rule-count" class="ml-auto rounded-md bg-white/5 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-400">0</span>
+        </div>
+        <div id="rules" class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"></div>
+        <p class="border-t border-white/5 px-5 py-3 text-[10px] leading-relaxed text-slate-600">
+          Heuristics distilled by the Reflection Agent from logged lab feedback. They re-weight every subsequent synthesis run.
+        </p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ░░ FEEDBACK MODAL ░░ -->
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div id="modal-backdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fadein"></div>
+  <div class="relative w-full max-w-lg animate-slideup overflow-hidden rounded-2xl border border-white/10 bg-ink-850 shadow-2xl">
+    <div class="flex items-start gap-3 border-b border-white/5 px-6 py-5">
+      <div id="modal-icon" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"></div>
+      <div class="min-w-0 flex-1">
+        <h3 id="modal-title" class="text-base font-bold tracking-tight text-white"></h3>
+        <p id="modal-sub" class="mt-0.5 truncate font-mono text-xs text-slate-500"></p>
+      </div>
+      <button id="modal-close" class="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/5 hover:text-slate-300">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+
+    <div class="space-y-5 px-6 py-5">
+      <div>
+        <label class="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Clinical Reason</label>
+        <div id="modal-reasons" class="flex flex-wrap gap-2"></div>
+      </div>
+      <div>
+        <label for="modal-notes" class="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Scientist Notes</label>
+        <textarea id="modal-notes" rows="3" placeholder="Assay conditions, observed endpoints, dosing…"
+          class="w-full resize-none rounded-xl border border-white/10 bg-ink-950/60 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20"></textarea>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 border-t border-white/5 bg-ink-900/60 px-6 py-4">
+      <p class="flex items-center gap-1.5 text-[11px] text-slate-500">
+        <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Distilled into a persistent heuristic
+      </p>
+      <button id="modal-cancel" class="ml-auto rounded-xl px-4 py-2 text-sm font-semibold text-slate-400 transition hover:bg-white/5 hover:text-slate-200">Cancel</button>
+      <button id="modal-submit" class="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-[.98] disabled:opacity-50">
+        <span id="modal-submit-label">Submit Feedback</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ░░ TOASTS ░░ -->
+<div id="toasts" class="fixed bottom-5 right-5 z-[60] flex w-[min(92vw,380px)] flex-col gap-3"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icons = () => window.lucide && lucide.createIcons();
+
+  const state = { presets: [], quickReasons: {}, report: {}, rules: [], fresh: false, active: null, reason: null, busy: false };
+
+  /* ───────── toasts ───────── */
+  function toast(kind, title, body) {
+    const tones = {
+      learn:  ['border-emerald-400/30 bg-emerald-500/10', 'text-emerald-300', 'brain-circuit'],
+      ok:     ['border-sky-400/30 bg-sky-500/10',         'text-sky-300',     'check-circle-2'],
+      error:  ['border-rose-400/30 bg-rose-500/10',       'text-rose-300',    'alert-triangle'],
+    };
+    const [box, fg, ic] = tones[kind] || tones.ok;
+    const el = document.createElement('div');
+    el.className = `animate-slideup rounded-xl border ${box} glass px-4 py-3 shadow-xl shadow-black/40`;
+    el.innerHTML = `<div class="flex gap-3">
+      <i data-lucide="${ic}" class="mt-0.5 h-4 w-4 shrink-0 ${fg}"></i>
+      <div class="min-w-0">
+        <p class="text-xs font-bold ${fg}">${esc(title)}</p>
+        <p class="mt-0.5 text-[11px] leading-relaxed text-slate-400">${esc(body)}</p>
+      </div></div>`;
+    $('toasts').appendChild(el);
+    icons();
+    setTimeout(() => { el.style.transition = 'opacity .3s, transform .3s'; el.style.opacity = '0'; el.style.transform = 'translateX(16px)'; setTimeout(() => el.remove(), 320); }, 6000);
+  }
+
+  /* ───────── presets ───────── */
+  function renderPresets() {
+    $('presets').innerHTML = state.presets.map((p) => `
+      <button data-preset="${esc(p.id)}" class="preset group rounded-xl border border-white/10 bg-ink-950/50 p-3.5 text-left transition hover:border-sky-500/50 hover:bg-sky-500/5">
+        <div class="flex items-start gap-2">
+          <i data-lucide="crosshair" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:text-sky-400"></i>
+          <p class="text-xs font-bold leading-snug text-slate-200 transition group-hover:text-white">${esc(p.label)}</p>
+        </div>
+        <div class="mt-2.5 flex flex-wrap gap-1">
+          ${p.genes.map((g) => `<span class="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">${esc(g)}</span>`).join('')}
+        </div>
+      </button>`).join('');
+    icons();
+    document.querySelectorAll('.preset').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+  }
+
+  function applyPreset(id) {
+    const p = state.presets.find((x) => x.id === id);
+    if (!p) return;
+    state.active = id;
+    $('query').value = p.query;
+    $('genes').value = p.genes.join(', ');
+    document.querySelectorAll('.preset').forEach((b) => {
+      const on = b.dataset.preset === id;
+      b.classList.toggle('border-sky-500/70', on);
+      b.classList.toggle('bg-sky-500/10', on);
+      b.classList.toggle('ring-2', on);
+      b.classList.toggle('ring-sky-500/20', on);
+    });
+  }
+
+  /* ───────── hypothesis cards ───────── */
+  function confTone(c) {
+    if (c >= 0.85) return ['from-emerald-400 to-teal-400', 'text-emerald-300', 'bg-emerald-500/10 border-emerald-400/20'];
+    if (c >= 0.7)  return ['from-sky-400 to-cyan-400',     'text-sky-300',     'bg-sky-500/10 border-sky-400/20'];
+    return ['from-amber-400 to-orange-400', 'text-amber-300', 'bg-amber-500/10 border-amber-400/20'];
+  }
+
+  /* Which learned heuristics were in the synthesizer's prompt for this card?
+     "pair" = the exact combination was logged in the lab; "gene" = same bypass target. */
+  function influencingRules(h) {
+    const primary = String(h.primary_drug || '').toLowerCase();
+    const partner = String(h.partner_drug || '').toLowerCase();
+    const gene = String(h.target_bypass_gene || '').toUpperCase();
+    const out = [];
+    for (const r of state.rules || []) {
+      const src = String(r.source_feedback || '').toLowerCase();
+      if (primary && partner && src.includes(primary) && src.includes(partner)) out.push({ r, kind: 'pair' });
+      else if (gene && String(r.target_gene || '').toUpperCase() === gene) out.push({ r, kind: 'gene' });
+    }
+    return out;
+  }
+
+  function influenceStrip(h) {
+    const hits = influencingRules(h);
+    if (!hits.length) return '';
+    const chips = hits.map(({ r, kind }) => {
+      const boost = String(r.rule_type).toUpperCase() === 'BOOST';
+      const tone = boost
+        ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+        : 'border-rose-400/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20';
+      const w = Number(r.weight_adjustment) || 0;
+      const why = kind === 'pair' ? 'this exact pair' : `${esc(r.target_gene)} target`;
+      return `<button data-rule="${esc(r.rule_id)}" title="${esc(r.condition_and_lesson)}"
+        class="rule-chip inline-flex items-center gap-1.5 rounded-lg border ${tone} px-2 py-1 text-[10px] font-bold transition">
+        <i data-lucide="${boost ? 'trending-up' : 'trending-down'}" class="h-2.5 w-2.5"></i>
+        ${esc(r.rule_id)}
+        <span class="font-mono">${w > 0 ? '+' : ''}${w.toFixed(2)}</span>
+        <span class="font-medium opacity-60">${why}</span>
+      </button>`;
+    }).join('');
+    return `<div class="mt-4 flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
+      <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+        <i data-lucide="brain-circuit" class="h-3 w-3"></i> Shaped by memory
+      </span>${chips}</div>`;
+  }
+
+  function flashRule(ruleId) {
+    const el = document.getElementById(`rule-${ruleId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('ring-2', 'ring-sky-400/70');
+    setTimeout(() => el.classList.remove('ring-2', 'ring-sky-400/70'), 1600);
+  }
+
+  function renderHypotheses() {
+    const hyps = (state.report && state.report.hypotheses) || [];
+    $('hyp-query').textContent = state.report?.target_query ? `· ${state.report.target_query}` : '';
+
+    if (!hyps.length) {
+      $('hypotheses').innerHTML = `
+        <div class="rounded-2xl border border-dashed border-white/10 bg-ink-900/40 px-6 py-14 text-center">
+          <i data-lucide="microscope" class="mx-auto h-7 w-7 text-slate-700"></i>
+          <p class="mt-3 text-sm font-semibold text-slate-400">No hypotheses yet</p>
+          <p class="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-600">Pick a resistance preset above and run the agent graph to synthesize ranked combination therapies.</p>
+        </div>`;
+      icons();
+      return;
+    }
+
+    $('hypotheses').innerHTML = hyps.map((h, i) => {
+      const c = Number(h.confidence_score) || 0;
+      const [bar, fg, chip] = confTone(c);
+      const pct = Math.round(c * 100);
+      const pmids = (h.supporting_pmids || []);
+      return `
+      <article class="animate-slideup overflow-hidden rounded-2xl border border-white/8 glass shadow-xl shadow-black/20 transition hover:border-white/15" style="animation-delay:${i * 70}ms">
+        <div class="flex flex-wrap items-center gap-3 border-b border-white/5 px-5 py-4">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br from-white/10 to-transparent font-mono text-sm font-extrabold text-white">
+            ${esc(h.rank ?? i + 1)}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="text-sm font-extrabold tracking-tight text-white">${esc(h.primary_drug)}</span>
+              <i data-lucide="plus" class="h-3.5 w-3.5 text-slate-600"></i>
+              <span class="text-sm font-extrabold tracking-tight text-sky-300">${esc(h.partner_drug)}</span>
+            </div>
+            <p class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
+              <i data-lucide="git-branch" class="h-3 w-3"></i>
+              Bypass target <span class="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono font-semibold text-violet-300">${esc(h.target_bypass_gene)}</span>
+            </p>
+          </div>
+          <div class="w-full shrink-0 sm:w-40">
+            <div class="mb-1 flex items-baseline justify-between">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-600">Confidence</span>
+              <span class="font-mono text-sm font-bold ${fg}">${pct}%</span>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+              <div class="h-full rounded-full bg-gradient-to-r ${bar} transition-[width] duration-700" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-5 py-4">
+          <p class="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+            <i data-lucide="book-open-text" class="h-3 w-3"></i> Mechanistic Rationale
+          </p>
+          <p class="text-[13px] leading-relaxed text-slate-300">${esc(h.biological_rationale)}</p>
+
+          ${pmids.length ? `<div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-600">Evidence</span>
+            ${pmids.map((p) => `<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(p)}/" target="_blank" rel="noopener noreferrer"
+                class="group inline-flex items-center gap-1.5 rounded-lg border ${chip} px-2 py-1 font-mono text-[11px] font-semibold ${fg} transition hover:brightness-125">
+                <i data-lucide="file-text" class="h-3 w-3"></i>${esc(p)}
+                <i data-lucide="external-link" class="h-2.5 w-2.5 opacity-50 transition group-hover:opacity-100"></i>
+              </a>`).join('')}
+          </div>` : ''}
+
+          ${influenceStrip(h)}
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 border-t border-white/5 bg-ink-950/40 px-5 py-3.5">
+          <button data-fb="VALIDATED" data-i="${i}"
+            class="fb inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-[.98]">
+            <i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i> Validate Hit
+          </button>
+          <button data-fb="REJECTED" data-i="${i}"
+            class="fb inline-flex items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 active:scale-[.98]">
+            <i data-lucide="shield-alert" class="h-3.5 w-3.5"></i> Reject / Flag Toxicity
+          </button>
+        </div>
+      </article>`;
+    }).join('');
+
+    icons();
+    document.querySelectorAll('.fb').forEach((b) =>
+      b.addEventListener('click', () => openModal(hyps[Number(b.dataset.i)], b.dataset.fb)));
+    document.querySelectorAll('.rule-chip').forEach((b) =>
+      b.addEventListener('click', () => flashRule(b.dataset.rule)));
+  }
+
+  /* ───────── learning memory sidebar ───────── */
+  function renderRules() {
+    const rules = state.rules || [];
+    $('rule-count').textContent = rules.length;
+
+    if (!rules.length) {
+      $('rules').innerHTML = `
+        <div class="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+          <i data-lucide="inbox" class="mx-auto h-6 w-6 text-slate-700"></i>
+          <p class="mt-2.5 text-xs font-semibold text-slate-500">No heuristics learned</p>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-600">Validate or reject a hypothesis to teach the Reflection Agent.</p>
+        </div>`;
+      icons();
+      return;
+    }
+
+    $('rules').innerHTML = rules.slice().reverse().map((r, i) => {
+      const boost = String(r.rule_type).toUpperCase() === 'BOOST';
+      const tone = boost
+        ? ['border-emerald-400/25 bg-emerald-500/[.07]', 'bg-emerald-500/15 text-emerald-300', 'text-emerald-300', 'trending-up']
+        : ['border-rose-400/25 bg-rose-500/[.07]',       'bg-rose-500/15 text-rose-300',       'text-rose-300',    'trending-down'];
+      const w = Number(r.weight_adjustment) || 0;
+      const when = r.created_at ? new Date(r.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+      <div id="rule-${esc(r.rule_id)}" class="animate-slideup scroll-mt-4 rounded-xl border ${tone[0]} p-3.5 transition" style="animation-delay:${i * 50}ms">
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[10px] font-bold text-slate-400">${esc(r.rule_id)}</span>
+          <span class="inline-flex items-center gap-1 rounded-md ${tone[1]} px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider">
+            <i data-lucide="${tone[3]}" class="h-2.5 w-2.5"></i>${esc(r.rule_type)}
+          </span>
+          <span class="ml-auto font-mono text-[11px] font-bold ${tone[2]}">${w > 0 ? '+' : ''}${w.toFixed(2)}</span>
+        </div>
+        <p class="mt-2 inline-flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
+          <i data-lucide="dna" class="h-2.5 w-2.5"></i>${esc(r.target_gene)}
+        </p>
+        <p class="mt-2 text-[11px] leading-relaxed text-slate-400">${esc(r.condition_and_lesson)}</p>
+        <div class="mt-2.5 flex items-center gap-2 border-t border-white/5 pt-2 text-[10px] text-slate-600">
+          ${r.source_feedback ? `<span class="truncate font-mono">${esc(r.source_feedback)}</span>` : ''}
+          <span class="ml-auto shrink-0">${esc(when)}</span>
+        </div>
+      </div>`;
+    }).join('');
+    icons();
+  }
+
+  /* ───────── modal ───────── */
+  function openModal(hyp, outcome) {
+    if (!hyp) return;
+    state.pending = { hyp, outcome };
+    state.reason = null;
+
+    const ok = outcome === 'VALIDATED';
+    $('modal-icon').className = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`;
+    $('modal-icon').innerHTML = `<i data-lucide="${ok ? 'check-circle-2' : 'shield-alert'}" class="h-5 w-5"></i>`;
+    $('modal-title').textContent = ok ? 'Validate Experimental Hit' : 'Reject / Flag Toxicity';
+    $('modal-sub').textContent = `${hyp.primary_drug} + ${hyp.partner_drug} · ${hyp.target_bypass_gene}`;
+    $('modal-submit').className = `inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-[.98] disabled:opacity-50 ${ok ? 'bg-emerald-600 shadow-emerald-600/25' : 'bg-rose-600 shadow-rose-600/25'}`;
+    $('modal-submit-label').textContent = ok ? 'Log Validated Hit' : 'Log Rejection';
+    $('modal-notes').value = '';
+
+    const reasons = state.quickReasons[outcome] || [];
+    $('modal-reasons').innerHTML = reasons.map((r) => `
+      <button data-reason="${esc(r)}" class="reason rounded-lg border border-white/10 bg-ink-950/60 px-3 py-1.5 text-xs font-semibold text-slate-400 transition hover:border-white/25 hover:text-slate-200">${esc(r)}</button>`).join('');
+
+    $('modal').classList.remove('hidden');
+    $('modal').classList.add('flex');
+    icons();
+
+    document.querySelectorAll('.reason').forEach((b) => b.addEventListener('click', () => {
+      state.reason = b.dataset.reason;
+      document.querySelectorAll('.reason').forEach((x) => {
+        const on = x === b;
+        x.classList.toggle('border-sky-500/70', on);
+        x.classList.toggle('bg-sky-500/10', on);
+        x.classList.toggle('text-sky-200', on);
+        x.classList.toggle('text-slate-400', !on);
+      });
+    }));
+  }
+
+  function closeModal() {
+    $('modal').classList.add('hidden');
+    $('modal').classList.remove('flex');
+    state.pending = null;
+  }
+
+  async function submitFeedback() {
+    if (!state.pending) return;
+    const { hyp, outcome } = state.pending;
+    const notes = [state.reason, $('modal-notes').value.trim()].filter(Boolean).join(' — ');
+    if (!notes) { toast('error', 'Reason required', 'Pick a clinical reason or add notes before logging feedback.'); return; }
+
+    const btn = $('modal-submit');
+    btn.disabled = true;
+    $('modal-submit-label').textContent = 'Distilling heuristic…';
+
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          primary_drug: hyp.primary_drug,
+          partner_drug: hyp.partner_drug,
+          target_gene: hyp.target_bypass_gene,
+          outcome,
+          notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+      state.rules = data.learned_rules || [];
+      renderRules();
+      renderHypotheses(); // the new rule may now shape cards — repaint their badges
+      closeModal();
+      const r = data.rule || {};
+      toast('learn', `Learned ${r.rule_id || 'new rule'}`,
+        `${r.rule_type || outcome} · ${r.target_gene || hyp.target_bypass_gene} · weight ${Number(r.weight_adjustment) > 0 ? '+' : ''}${Number(r.weight_adjustment || 0).toFixed(2)} — applied to the next synthesis run.`);
+    } catch (e) {
+      toast('error', 'Feedback failed', e.message);
+    } finally {
+      btn.disabled = false;
+      $('modal-submit-label').textContent = state.pending ? 'Submit Feedback' : 'Submit Feedback';
+    }
+  }
+
+  /* ───────── discover ───────── */
+  async function run() {
+    if (state.busy) return;
+    const query = $('query').value.trim();
+    if (query.length < 3) { toast('error', 'Query too short', 'Enter a resistance question or choose a preset.'); return; }
+
+    const genes = $('genes').value.split(',').map((g) => g.trim().toUpperCase()).filter(Boolean);
+    const preset = state.presets.find((p) => p.id === state.active);
+
+    state.busy = true;
+    $('run-btn').disabled = true;
+    $('run-label').textContent = state.fresh ? 'Fetching & reasoning…' : 'Running agent graph…';
+    $('hypotheses').innerHTML = `
+      <div class="rounded-2xl border border-white/8 glass px-6 py-14 text-center">
+        <div class="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-sky-500/30 border-t-sky-400"></div>
+        <p class="mt-4 text-sm font-semibold text-slate-300">Scout → Synthesizer running</p>
+        <p class="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-600">Extracting resistance triples from abstracts, then ranking combinations against verified OpenTargets drugs and learned heuristics.</p>
+      </div>`;
+
+    try {
+      const res = await fetch('/api/discover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          genes,
+          pubmed_query: preset?.pubmed_query || null,
+          fetch_fresh: state.fresh,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+      state.report = data.report || {};
+      if (data.learned_rules) { state.rules = data.learned_rules; renderRules(); }
+      renderHypotheses();
+
+      const s = data.sources || {};
+      const note = $('source-note');
+      note.className = 'mt-3 flex items-center gap-1.5 text-[11px] text-slate-500';
+      note.innerHTML = `<i data-lucide="database" class="h-3 w-3"></i> ${esc(data.corpus?.paper_count ?? 0)} abstracts · ${esc((data.corpus?.target_genes || []).join(', '))} · papers: ${esc(s.papers || '—')} · targets: ${esc(s.targets || '—')}`;
+      icons();
+
+      toast('ok', 'Hypotheses synthesized', `${(state.report.hypotheses || []).length} ranked combinations from ${data.extracted_triples?.length ?? 0} resistance triples.`);
+    } catch (e) {
+      toast('error', 'Discovery failed', e.message);
+      renderHypotheses();
+    } finally {
+      state.busy = false;
+      $('run-btn').disabled = false;
+      $('run-label').textContent = 'Generate Hypotheses';
+    }
+  }
+
+  /* ───────── boot ───────── */
+  async function boot() {
+    try {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      state.presets = data.presets || [];
+      state.quickReasons = data.quick_reasons || {};
+      state.report = data.report || {};
+      state.rules = data.learned_rules || [];
+
+      if (data.models?.scout) {
+        $('model-scout').classList.remove('hidden');
+        $('model-scout').innerHTML = `<i data-lucide="search" class="h-3 w-3 text-sky-400"></i> Scout: <span class="font-mono text-slate-300">${esc(String(data.models.scout).split('/').pop())}</span>`;
+      }
+      if (data.models?.reasoning) {
+        $('model-reason').classList.remove('hidden');
+        $('model-reason').innerHTML = `<i data-lucide="brain" class="h-3 w-3 text-violet-400"></i> Reasoning: <span class="font-mono text-slate-300">${esc(String(data.models.reasoning).split('/').pop())}</span>`;
+      }
+
+      renderPresets();
+      renderHypotheses();
+      renderRules();
+      if (state.presets.length) applyPreset(state.presets[0].id);
+      if (state.report?.target_query) $('query').value = state.report.target_query;
+    } catch (e) {
+      toast('error', 'Could not load state', e.message);
+    }
+    icons();
+  }
+
+  /* ───────── events ───────── */
+  $('run-btn').addEventListener('click', run);
+  $('query').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+  $('fresh-toggle').addEventListener('click', () => {
+    state.fresh = !state.fresh;
+    $('fresh-toggle').setAttribute('aria-checked', String(state.fresh));
+    $('fresh-track').className = `relative h-5 w-9 shrink-0 rounded-full transition ${state.fresh ? 'bg-sky-500' : 'bg-slate-700'}`;
+    $('fresh-knob').className = `absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${state.fresh ? 'translate-x-4' : ''}`;
+  });
+  $('modal-close').addEventListener('click', closeModal);
+  $('modal-cancel').addEventListener('click', closeModal);
+  $('modal-backdrop').addEventListener('click', closeModal);
+  $('modal-submit').addEventListener('click', submitFeedback);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  boot();
+})();
+</script>
+</body>
+</html>
