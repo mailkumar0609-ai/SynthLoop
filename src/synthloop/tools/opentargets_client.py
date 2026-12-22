@@ -37,7 +37,7 @@ class OpenTargetsClient:
         return hits[0]["id"] if hits else None
 
     def get_target_drugs_and_pathways(self, gene_symbol: str) -> Dict[str, Any]:
-        """Fetch known drugs, mechanisms of action, and Reactome pathways for a gene."""
+        """Fetch Reactome pathways, tractability, and clinical drugs for a gene."""
         ensembl_id = self.search_target_id(gene_symbol)
         if not ensembl_id:
             return {"gene_symbol": gene_symbol, "error": "Target not found"}
@@ -53,7 +53,12 @@ class OpenTargetsClient:
               pathway
               topLevelTerm
             }
-            knownDrugs(size: 15) {
+            tractability {
+              label
+              modality
+              value
+            }
+            drugAndClinicalCandidates {
               rows {
                 drug {
                   id
@@ -61,9 +66,6 @@ class OpenTargetsClient:
                   maximumClinicalTrialPhase
                 }
                 mechanismOfAction
-                disease {
-                  name
-                }
               }
             }
           }
@@ -75,11 +77,13 @@ class OpenTargetsClient:
             headers=self.headers,
             timeout=20
         )
-        res.raise_for_status()
+        if res.status_code != 200:
+            raise RuntimeError(f"GraphQL Error {res.status_code}: {res.text}")
+
         target_data = res.json().get("data", {}).get("target", {})
 
         seen_drugs = {}
-        for row in target_data.get("knownDrugs", {}).get("rows", []):
+        for row in target_data.get("drugAndClinicalCandidates", {}).get("rows", []):
             drug = row.get("drug", {})
             d_name = drug.get("name")
             if d_name and d_name not in seen_drugs:
@@ -95,10 +99,16 @@ class OpenTargetsClient:
             for p in target_data.get("pathways", [])[:10]
         ]
 
+        tractability = [
+            {"label": t["label"], "modality": t["modality"]}
+            for t in target_data.get("tractability", []) if t.get("value") is True
+        ]
+
         return {
             "ensembl_id": target_data.get("id"),
             "gene_symbol": target_data.get("approvedSymbol"),
             "approved_name": target_data.get("approvedName"),
+            "tractability": tractability,
             "pathways": pathways,
             "known_drugs": list(seen_drugs.values())
         }
@@ -123,4 +133,4 @@ if __name__ == "__main__":
     profiles = ot.fetch_and_cache_targets(["KRAS", "MET", "EGFR", "PTPN11"])
     print(f"[OK] Cached {len(profiles)} target profiles to data/bypass_targets.json")
     for sym, info in profiles.items():
-        print(f"     {sym} ({info.get('ensembl_id')}): {len(info.get('known_drugs', []))} known drugs found")
+        print(f"     {sym} ({info.get('ensembl_id')}): {len(info.get('known_drugs', []))} known drugs, {len(info.get('pathways', []))} pathways")
