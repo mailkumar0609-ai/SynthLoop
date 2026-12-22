@@ -22,16 +22,21 @@ class SynthLoopState(TypedDict):
     extracted_triples: List[Dict[str, Any]]
     final_report: Dict[str, Any]
 
-def get_active_model() -> str:
-    """Use DeepSeek V4.1 Flash 1214 on OpenRouter."""
+def get_model_for_role(role: str) -> str:
+    """Route bulk extraction to DeepSeek and complex biological reasoning to Claude via OpenRouter."""
     or_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if or_key and "your_" not in or_key:
-        return os.getenv("OPENROUTER_MODEL", "openrouter/deepseek/deepseek-v4.1-flash-1214").strip()
-    raise RuntimeError("No valid OPENROUTER_API_KEY found in .env")
+    if not or_key or "your_" in or_key:
+        raise RuntimeError("No valid OPENROUTER_API_KEY found in .env")
 
-def call_llm_with_fallback(prompt: str, temperature: float = 0.1) -> str:
-    """Call DeepSeek V4.1 Flash 1214 on OpenRouter, falling back to free model if balance is $0."""
-    primary_model = get_active_model()
+    if role == "scout":
+        return os.getenv("SCOUT_MODEL", "openrouter/deepseek/deepseek-chat").strip()
+    # Synthesizer & Reflection Agent use Claude for deep scientific reasoning
+    return os.getenv("REASONING_MODEL", "openrouter/anthropic/claude-sonnet-4-6").strip()
+
+def call_llm_with_fallback(prompt: str, role: str = "reasoning", temperature: float = 0.1) -> str:
+    """Call role-specific OpenRouter model, falling back to DeepSeek if credits/rate limits occur."""
+    primary_model = get_model_for_role(role)
+    fallback_model = "openrouter/deepseek/deepseek-chat"
     try:
         res = completion(
             model=primary_model,
@@ -40,11 +45,10 @@ def call_llm_with_fallback(prompt: str, temperature: float = 0.1) -> str:
         )
         return res.choices[0].message.content
     except Exception as e:
-        if "402" in str(e) or "credits" in str(e).lower() or "balance" in str(e).lower():
-            fallback = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
-            print(f"[INFO] OpenRouter balance is $0 for {primary_model}; falling back to {fallback}...")
+        if primary_model != fallback_model:
+            print(f"[INFO] {primary_model} unavailable ({type(e).__name__}); falling back to {fallback_model}...")
             res = completion(
-                model=fallback,
+                model=fallback_model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=temperature,
             )
@@ -59,7 +63,7 @@ def clean_json_output(raw_text: str) -> str:
     return match.group(0) if match else cleaned
 
 def literature_scout_node(state: SynthLoopState) -> Dict[str, Any]:
-    """Node 1: Extract structured resistance triples from cached PubMed abstracts."""
+    """Node 1 (DeepSeek): Extract structured resistance triples from cached PubMed abstracts."""
     papers_text = "\n\n".join(
         [f"PMID: {p['pmid']}\nTitle: {p['title']}\nAbstract: {p['abstract']}" for p in state["papers"]]
     )
@@ -73,13 +77,13 @@ def literature_scout_node(state: SynthLoopState) -> Dict[str, Any]:
         f"Abstracts:\n{papers_text}"
     )
 
-    raw_response = call_llm_with_fallback(prompt, temperature=0.1)
+    raw_response = call_llm_with_fallback(prompt, role="scout", temperature=0.1)
     raw = clean_json_output(raw_response)
     parsed = ScoutExtractionResult.model_validate_json(raw)
     return {"extracted_triples": [t.model_dump() for t in parsed.triples]}
 
 def hypothesis_synthesizer_node(state: SynthLoopState) -> Dict[str, Any]:
-    """Node 2: Cross-reference bypass genes against OpenTargets drugs + Continuous Learning Rules."""
+    """Node 2 (Claude): Cross-reference bypass genes against OpenTargets drugs + Continuous Learning Rules."""
     schema_hint = json.dumps(HypothesisReport.model_json_schema(), indent=2)
     learned_rules = state.get("learned_rules", [])
     rules_block = (
@@ -99,7 +103,7 @@ def hypothesis_synthesizer_node(state: SynthLoopState) -> Dict[str, Any]:
         f"Return ONLY valid JSON matching this schema (no markdown, no explanation):\n{schema_hint}"
     )
 
-    raw_response = call_llm_with_fallback(prompt, temperature=0.2)
+    raw_response = call_llm_with_fallback(prompt, role="reasoning", temperature=0.2)
     raw = clean_json_output(raw_response)
     report = HypothesisReport.model_validate_json(raw)
     return {"final_report": report.model_dump()}
@@ -125,7 +129,7 @@ if __name__ == "__main__":
     rules_file = data_dir / "heuristic_memory.json"
     learned_rules = json.loads(rules_file.read_text(encoding="utf-8")) if rules_file.exists() else []
 
-    print(f"Running SynthLoop via {get_active_model()} (Active Heuristic Rules: {len(learned_rules)})...")
+    print(f"Scout Model: {get_model_for_role('scout')} | Reasoning Model: {get_model_for_role('reasoning')}")
     app = build_synthloop_graph()
     result = app.invoke({
         "query": "KRAS G12C inhibitor acquired resistance combinations",
@@ -141,6 +145,5 @@ if __name__ == "__main__":
         json.dump(result["final_report"], f, indent=2, ensure_ascii=False)
 
     print(f"[OK] Extracted {len(result['extracted_triples'])} resistance triples.")
-    print(f"[OK] Saved ranked hypotheses to data/combination_hypotheses.json")
     for h in result["final_report"].get("hypotheses", []):
         print(f"  #{h['rank']}: {h['primary_drug']} + {h['partner_drug']} (Target: {h['target_bypass_gene']}, Conf: {h['confidence_score']})")
