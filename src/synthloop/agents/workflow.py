@@ -42,17 +42,17 @@ def call_llm_with_fallback(prompt: str, role: str = "reasoning", temperature: fl
             model=primary_model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
-            max_tokens=8192,
+            max_tokens=1500,
         )
         return res.choices[0].message.content
     except Exception as e:
         if primary_model != fallback_model:
-            print(f"[INFO] {primary_model} unavailable ({type(e).__name__}); falling back to {fallback_model}...")
+            print(f"[INFO] {primary_model} unavailable ({e}); falling back to {fallback_model}...")
             res = completion(
                 model=fallback_model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=temperature,
-            max_tokens=8192,
+            max_tokens=1500,
             )
             return res.choices[0].message.content
         raise
