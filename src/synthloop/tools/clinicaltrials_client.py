@@ -35,7 +35,7 @@ class ClinicalTrialsClient:
                     "title": id_mod.get("briefTitle", ""),
                     "status": status_mod.get("overallStatus", "UNKNOWN"),
                     "phase": ", ".join(phases) if phases else "N/A",
-                    "url": f"https://clinicaltrials.gov{id_mod.get('nctId', '')}"
+                    "url": f"https://{self.BASE_HOST}/study/{id_mod.get('nctId', '')}"
                 })
 
             total_found = len(parsed_trials)

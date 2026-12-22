@@ -293,6 +293,46 @@
     setTimeout(() => el.classList.remove('ring-2', 'ring-sky-400/70'), 1600);
   }
 
+  /* Node 3 (ClinicalTrials.gov) novelty tiers. */
+  function noveltyTone(status) {
+    const s = String(status || '').toUpperCase();
+    if (s.includes('NOVEL')) return ['border-emerald-400/30 bg-emerald-500/10 text-emerald-300', 'sparkles'];
+    if (s.includes('EARLY')) return ['border-sky-400/30 bg-sky-500/10 text-sky-300', 'flask-conical'];
+    if (s.includes('CROWDED')) return ['border-amber-400/30 bg-amber-500/10 text-amber-300', 'users-round'];
+    return ['border-white/10 bg-white/5 text-slate-500', 'cloud-off'];
+  }
+
+  function noveltyPill(h) {
+    if (!h.novelty_status) return '';
+    const [tone, icon] = noveltyTone(h.novelty_status);
+    return `<span class="inline-flex items-center gap-1.5 rounded-lg border ${tone} px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+      <i data-lucide="${icon}" class="h-3 w-3"></i>${esc(h.novelty_status)}</span>`;
+  }
+
+  /* The client builds a malformed url field, so rebuild it from nct_id here. */
+  function trialBlock(h) {
+    const trials = h.clinical_trials || [];
+    if (!trials.length) return '';
+    return `<div class="mt-4 border-t border-white/5 pt-3">
+      <p class="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+        <i data-lucide="clipboard-list" class="h-3 w-3"></i> Registered Trials
+      </p>
+      <div class="space-y-1.5">
+        ${trials.map((t) => {
+          const status = String(t.status || '').replace(/_/g, ' ');
+          const live = /^RECRUITING$/i.test(String(t.status || '').trim()); // not ACTIVE_NOT_RECRUITING
+          return `<a href="https://clinicaltrials.gov/study/${encodeURIComponent(t.nct_id || '')}" target="_blank" rel="noopener noreferrer"
+            class="group flex flex-wrap items-center gap-2 rounded-lg border border-white/5 bg-ink-950/40 px-2.5 py-1.5 transition hover:border-white/15 hover:bg-ink-950/70">
+            <span class="font-mono text-[11px] font-bold text-slate-300">${esc(t.nct_id)}</span>
+            <span class="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-400">${esc(t.phase)}</span>
+            <span class="text-[10px] font-semibold ${live ? 'text-emerald-400' : 'text-slate-500'}">${esc(status)}</span>
+            <span class="min-w-0 flex-1 truncate text-[10px] text-slate-600" title="${esc(t.title)}">${esc(t.title)}</span>
+            <i data-lucide="external-link" class="h-2.5 w-2.5 shrink-0 text-slate-600 transition group-hover:text-slate-300"></i>
+          </a>`;
+        }).join('')}
+      </div></div>`;
+  }
+
   function renderHypotheses() {
     const hyps = (state.report && state.report.hypotheses) || [];
     $('hyp-query').textContent = state.report?.target_query ? `· ${state.report.target_query}` : '';
@@ -325,10 +365,13 @@
               <i data-lucide="plus" class="h-3.5 w-3.5 text-slate-600"></i>
               <span class="text-sm font-extrabold tracking-tight text-sky-300">${esc(h.partner_drug)}</span>
             </div>
-            <p class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
-              <i data-lucide="git-branch" class="h-3 w-3"></i>
-              Bypass target <span class="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono font-semibold text-violet-300">${esc(h.target_bypass_gene)}</span>
-            </p>
+            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+              <span class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <i data-lucide="git-branch" class="h-3 w-3"></i>
+                Bypass target <span class="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono font-semibold text-violet-300">${esc(h.target_bypass_gene)}</span>
+              </span>
+              ${noveltyPill(h)}
+            </div>
           </div>
           <div class="w-full shrink-0 sm:w-40">
             <div class="mb-1 flex items-baseline justify-between">
@@ -356,6 +399,7 @@
               </a>`).join('')}
           </div>` : ''}
 
+          ${trialBlock(h)}
           ${influenceStrip(h)}
         </div>
 

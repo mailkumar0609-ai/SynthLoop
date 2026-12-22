@@ -12,6 +12,7 @@ load_dotenv()
 class PubMedClient:
     BASE_HOST = "eutils.ncbi.nlm.nih.gov"
     BASE_URL = f"https://{BASE_HOST}/entrez/eutils"
+    ARTICLE_HOST = "pubmed.ncbi.nlm.nih.gov"  # article pages, not the E-utilities API
 
     def __init__(self, email: Optional[str] = None):
         self.email = email or os.getenv("NCBI_EMAIL", "contact@synthloop.ai")
@@ -72,7 +73,7 @@ class PubMedClient:
                     "abstract": "\n".join(abstract_parts),
                     "journal": journal,
                     "year": pub_year,
-                    "url": f"https://nih.gov{pmid}/"
+                    "url": f"https://{self.ARTICLE_HOST}/{pmid}/"
                 })
 
         return articles
