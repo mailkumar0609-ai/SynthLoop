@@ -211,7 +211,6 @@ def audit_node(state: SynthLoopState) -> Dict[str, Any]:
         [dict(h) for h in report.get("hypotheses", [])],
         state.get("papers", []),
         state.get("targets_db", {}),
-        state.get("learned_rules", []),
     )
     return {"final_report": report}
 

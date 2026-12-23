@@ -148,13 +148,13 @@ def test_rescoring_reranks_and_keeps_ties_stable():
 
 def test_audit_strips_pmids_absent_from_the_corpus():
     h = _hypothesis(supporting_pmids=["34953682", "99999999"])
-    out = audit_hypotheses([h], [{"pmid": "34953682"}], TARGETS_DB, [])
+    out = audit_hypotheses([h], [{"pmid": "34953682"}], TARGETS_DB)
     assert out[0]["supporting_pmids"] == ["34953682"]
     assert any("unverified PMID" in f for f in out[0]["audit_flags"])
 
 
 def test_audit_attaches_depmap_and_confirms_known_partner():
-    out = audit_hypotheses([_hypothesis()], [{"pmid": "34953682"}], TARGETS_DB, [])
+    out = audit_hypotheses([_hypothesis()], [{"pmid": "34953682"}], TARGETS_DB)
     assert out[0]["drug_target_verified"] is True
     assert out[0]["depmap_essentiality"]["is_strongly_essential"] is True
 
@@ -174,9 +174,42 @@ def test_audit_runs_exactly_once_per_pipeline_pass():
 
     twice = audit_hypotheses(
         copy.deepcopy(audit_node(state)["final_report"]["hypotheses"]),
-        state["papers"], state["targets_db"], state["learned_rules"],
+        state["papers"], state["targets_db"],
     )[0]["confidence_score"]
     assert twice < once, "audit is not idempotent, so it must be called only once"
+
+
+def test_audit_does_not_apply_learned_rules():
+    """Rule enforcement belongs to memory_rescoring_node alone. The gate used to
+    apply rules too, so every run charged each rule twice under two different
+    formulas."""
+    state = {
+        "papers": [{"pmid": "34953682"}],
+        "targets_db": TARGETS_DB,
+        "learned_rules": [{"rule_id": "RULE-001", "rule_type": "PENALIZE", "weight_adjustment": -0.4,
+                           "source_feedback": "Adagrasib + Tepotinib (REJECTED)", "target_gene": "MET"}],
+        "final_report": {"hypotheses": [_hypothesis(confidence_score=0.9)]},
+    }
+    h = audit_node(state)["final_report"]["hypotheses"][0]
+    assert h["confidence_score"] == pytest.approx(0.9), "audit must leave rule weighting to rescoring"
+    assert not any("RULE-001" in f for f in h["audit_flags"])
+    # The rule still lands, once, in the node that records provenance for it.
+    rescored = memory_rescoring_node({"learned_rules": state["learned_rules"],
+                                      "final_report": {"hypotheses": [h]}})["final_report"]["hypotheses"][0]
+    assert rescored["confidence_score"] == pytest.approx(0.5)
+    assert rescored["memory_adjustments"][0]["rule_id"] == "RULE-001"
+
+
+def test_audit_preserves_the_display_cased_partner_name():
+    """drug_pinning_node owns naming; the gate used to overwrite its title-cased
+    name with OpenTargets' upper-cased one, so dossiers read TEPOTINIB."""
+    h = audit_node({
+        "papers": [{"pmid": "34953682"}],
+        "targets_db": TARGETS_DB,
+        "final_report": {"hypotheses": [_hypothesis(partner_drug="Tepotinib")]},
+    })["final_report"]["hypotheses"][0]
+    assert h["partner_drug"] == "Tepotinib"
+    assert h["drug_target_verified"] is True
 
 
 # ── graph payloads ────────────────────────────────────────────────────────────
