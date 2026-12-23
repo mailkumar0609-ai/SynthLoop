@@ -237,6 +237,8 @@ def to_markdown(report: Dict[str, Any]) -> str:
         f"- **Query:** {cfg['query']}",
         f"- **Cutoff:** {cfg['cutoff']} (corpus frozen; trials scored by start date)",
         f"- **Corpus:** {cfg['paper_count']} abstracts, newest {cfg['newest_paper_year']}",
+        f"- **Learned rules applied:** {cfg.get('learned_rules_applied', 0)}"
+        + (" (contaminated: rules postdate the cutoff)" if cfg.get("learned_rules_applied") else ""),
         f"- **Generated:** {report['generated_at']}",
         "",
         "## Results",
@@ -289,8 +291,24 @@ def run(
     max_papers: int = 20,
     primary_drug: Optional[str] = None,
     top_n: int = 3,
+    use_memory: bool = False,
+    cache: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Fetch a frozen corpus, run both arms, score both against the registry."""
+    """Fetch a frozen corpus, run both arms, score both against the registry.
+
+    use_memory is off by default because learned heuristic rules are recorded
+    from lab feedback dated long after any retrospective cutoff, and they name
+    the drug pairs directly: a BOOST rule reading "Adagrasib + Tepotinib
+    (VALIDATED)" hands the pipeline the exact answer the registry is about to be
+    asked for. Turn it on only to measure what the memory contributes, and read
+    the result as contaminated by construction.
+
+    cache stores the corpus and the pipeline's hypotheses after the LLM stage.
+    Scoring can then be re-run from it without calling the model again, so the
+    registry can be re-queried later without paying for inference twice - and
+    without the pipeline arm silently changing between runs, which would make
+    two reports incomparable.
+    """
     # Imported here so the scoring functions above stay importable without the
     # LLM stack or network clients.
     from synthloop.agents.workflow import build_synthloop_graph
@@ -300,21 +318,36 @@ def run(
 
     cutoff_date = _as_date(cutoff)
 
-    papers = PubMedClient().fetch_and_cache(query, max_results=max_papers, max_date=cutoff)
-    if not papers:
-        raise RuntimeError(f"No abstracts found for {query!r} up to {cutoff}.")
-    targets_db = OpenTargetsClient().fetch_and_cache_targets(list(genes))
-    learned_rules = ContinuousLearningMemory().load_rules()
+    if cache and Path(cache).exists():
+        cached = json.loads(Path(cache).read_text(encoding="utf-8"))
+        papers, targets_db = cached["papers"], cached["targets_db"]
+        hypotheses, learned_rules = cached["hypotheses"], cached.get("learned_rules", [])
+        print(f"[cache] reusing {len(hypotheses)} hypotheses from {cache}")
+    else:
+        papers = PubMedClient().fetch_and_cache(query, max_results=max_papers, max_date=cutoff)
+        if not papers:
+            raise RuntimeError(f"No abstracts found for {query!r} up to {cutoff}.")
+        targets_db = OpenTargetsClient().fetch_and_cache_targets(list(genes))
+        learned_rules = ContinuousLearningMemory().load_rules() if use_memory else []
 
-    result = build_synthloop_graph().invoke({
-        "query": query,
-        "papers": papers,
-        "targets_db": targets_db,
-        "learned_rules": learned_rules,
-        "extracted_triples": [],
-        "final_report": {},
-    })
-    hypotheses = result["final_report"].get("hypotheses", [])[:top_n]
+        result = build_synthloop_graph().invoke({
+            "query": query,
+            "papers": papers,
+            "targets_db": targets_db,
+            "learned_rules": learned_rules,
+            "extracted_triples": [],
+            "final_report": {},
+        })
+        hypotheses = result["final_report"].get("hypotheses", [])
+        if cache:
+            Path(cache).parent.mkdir(parents=True, exist_ok=True)
+            Path(cache).write_text(json.dumps({
+                "query": query, "cutoff": cutoff, "papers": papers,
+                "targets_db": targets_db, "learned_rules": learned_rules,
+                "hypotheses": hypotheses,
+            }, indent=2), encoding="utf-8")
+
+    hypotheses = hypotheses[:top_n]
     pipeline_pairs = [(h["primary_drug"], h["partner_drug"]) for h in hypotheses]
 
     index_drug = primary_drug or (pipeline_pairs[0][0] if pipeline_pairs else "")
@@ -335,6 +368,7 @@ def run(
             "newest_paper_year": max(years) if years else "unknown",
             "top_n": top_n,
             "index_drug": index_drug,
+            "learned_rules_applied": len(learned_rules),
         },
         "pipeline": {"scored": pipeline_scored, "summary": summarise(pipeline_scored)},
         "baseline": {
@@ -353,6 +387,14 @@ def main() -> None:
     ap.add_argument("--max-papers", type=int, default=20)
     ap.add_argument("--primary-drug", default=None)
     ap.add_argument("--top-n", type=int, default=3)
+    ap.add_argument("--cache", default=None,
+                    help="Reuse/store the corpus and post-LLM hypotheses here.")
+    ap.add_argument(
+        "--use-memory",
+        action="store_true",
+        help="Apply learned heuristic rules. Off by default: the rules postdate "
+             "any cutoff and name the pairs, so they leak the answer.",
+    )
     args = ap.parse_args()
 
     report = run(
@@ -362,6 +404,8 @@ def main() -> None:
         max_papers=args.max_papers,
         primary_drug=args.primary_drug,
         top_n=args.top_n,
+        use_memory=args.use_memory,
+        cache=Path(args.cache) if args.cache else None,
     )
 
     out_dir = Path(__file__).resolve().parents[3] / "data" / "validation"
