@@ -1,4 +1,4 @@
-"""SynthLoop API â€” Adaptive Cancer Drug Resistance & Combination Copilot.
+"""SynthLoop API Ã¢â‚¬â€ Adaptive Cancer Drug Resistance & Combination Copilot.
 
 Serves the single-page frontend at "/" and exposes:
   GET  /api/state     -> cached hypothesis report + learned heuristic rules + presets
@@ -40,7 +40,8 @@ from synthloop.memory.graph_memory import GraphMemory  # noqa: E402
 from synthloop.memory.reflection_loop import ContinuousLearningMemory  # noqa: E402
 from synthloop.tools.dossier_exporter import DossierExporter  # noqa: E402
 from synthloop.tools.opentargets_client import OpenTargetsClient  # noqa: E402
-from synthloop.tools.pubmed_client import PubMedClient  # noqa: E402
+from synthloop.tools.pubmed_client import PubMedClient
+from synthloop.tools.biorxiv_client import BioRxivClient  # noqa: E402
 
 app = FastAPI(title="SynthLoop", version="0.1.0")
 
