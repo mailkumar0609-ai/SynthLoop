@@ -235,7 +235,8 @@ def to_markdown(report: Dict[str, Any]) -> str:
         "# SynthLoop retrospective validation",
         "",
         f"- **Query:** {cfg['query']}",
-        f"- **Cutoff:** {cfg['cutoff']} (corpus frozen; trials scored by start date)",
+        f"- **Cutoff:** {cfg['cutoff']} by {cfg.get('date_type', 'edat')}"
+        " (corpus frozen; trials scored by start date)",
         f"- **Corpus:** {cfg['paper_count']} abstracts, newest {cfg['newest_paper_year']}",
         f"- **Learned rules applied:** {cfg.get('learned_rules_applied', 0)}"
         + (" (contaminated: rules postdate the cutoff)" if cfg.get("learned_rules_applied") else ""),
@@ -293,6 +294,7 @@ def run(
     top_n: int = 3,
     use_memory: bool = False,
     cache: Optional[Path] = None,
+    date_type: str = "edat",
 ) -> Dict[str, Any]:
     """Fetch a frozen corpus, run both arms, score both against the registry.
 
@@ -308,6 +310,13 @@ def run(
     registry can be re-queried later without paying for inference twice - and
     without the pipeline arm silently changing between runs, which would make
     two reports incomparable.
+
+    date_type defaults to edat, the date a record entered PubMed, rather than
+    pdat, its publication date. pdat can be an ahead-of-print date earlier than
+    the record's appearance in the index, so a pdat-bounded corpus contains
+    papers nobody could have retrieved on the cutoff date. For this query at a
+    2021-12-31 cutoff, 3 of 12 abstracts were in that category. edat answers the
+    question the experiment actually asks: what was findable at the time.
     """
     # Imported here so the scoring functions above stay importable without the
     # LLM stack or network clients.
@@ -324,7 +333,9 @@ def run(
         hypotheses, learned_rules = cached["hypotheses"], cached.get("learned_rules", [])
         print(f"[cache] reusing {len(hypotheses)} hypotheses from {cache}")
     else:
-        papers = PubMedClient().fetch_and_cache(query, max_results=max_papers, max_date=cutoff)
+        papers = PubMedClient().fetch_and_cache(
+            query, max_results=max_papers, max_date=cutoff, date_type=date_type
+        )
         if not papers:
             raise RuntimeError(f"No abstracts found for {query!r} up to {cutoff}.")
         targets_db = OpenTargetsClient().fetch_and_cache_targets(list(genes))
@@ -369,6 +380,7 @@ def run(
             "top_n": top_n,
             "index_drug": index_drug,
             "learned_rules_applied": len(learned_rules),
+            "date_type": date_type,
         },
         "pipeline": {"scored": pipeline_scored, "summary": summarise(pipeline_scored)},
         "baseline": {
@@ -387,6 +399,9 @@ def main() -> None:
     ap.add_argument("--max-papers", type=int, default=20)
     ap.add_argument("--primary-drug", default=None)
     ap.add_argument("--top-n", type=int, default=3)
+    ap.add_argument("--date-type", default="edat", choices=["edat", "pdat"],
+                    help="edat (record entered PubMed) is correct for retrospective "
+                         "runs; pdat can predate indexing and leaks papers.")
     ap.add_argument("--cache", default=None,
                     help="Reuse/store the corpus and post-LLM hypotheses here.")
     ap.add_argument(
@@ -406,6 +421,7 @@ def main() -> None:
         top_n=args.top_n,
         use_memory=args.use_memory,
         cache=Path(args.cache) if args.cache else None,
+        date_type=args.date_type,
     )
 
     out_dir = Path(__file__).resolve().parents[3] / "data" / "validation"
