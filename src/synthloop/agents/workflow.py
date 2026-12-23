@@ -112,6 +112,7 @@ def hypothesis_synthesizer_node(state: SynthLoopState) -> Dict[str, Any]:
     return {"final_report": report.model_dump()}
 
 from synthloop.tools.clinicaltrials_client import ClinicalTrialsClient
+from synthloop.agents.auditor import audit_hypotheses
 
 def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
     """Node 3 (Deterministic): Enrich each hypothesis with live ClinicalTrials.gov novelty status."""
@@ -122,7 +123,7 @@ def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
         trial_info = ct.check_combination_trials(h["primary_drug"], h["partner_drug"])
         h["novelty_status"] = trial_info["novelty_status"]
         h["clinical_trials"] = trial_info["trials"]
-    report["hypotheses"] = hypotheses
+    report["hypotheses"] = audit_hypotheses(hypotheses, state.get("papers", []), state.get("targets_db", {}), state.get("learned_rules", []))
     return {"final_report": report}
 
 # The synthesizer is told to use only drugs from the verified OpenTargets list,
@@ -180,7 +181,7 @@ def drug_pinning_node(state: SynthLoopState) -> Dict[str, Any]:
             h["partner_drug_chembl_id"] = entry["chembl_id"]
             h["partner_drug_target_gene"] = entry["gene"]
 
-    report["hypotheses"] = hypotheses
+    report["hypotheses"] = audit_hypotheses(hypotheses, state.get("papers", []), state.get("targets_db", {}), state.get("learned_rules", []))
     return {"final_report": report}
 
 # A learned rule's weight_adjustment is applied here, deterministically, instead
@@ -235,7 +236,7 @@ def memory_rescoring_node(state: SynthLoopState) -> Dict[str, Any]:
     for position, h in enumerate(hypotheses, start=1):
         h["rank"] = position
 
-    report["hypotheses"] = hypotheses
+    report["hypotheses"] = audit_hypotheses(hypotheses, state.get("papers", []), state.get("targets_db", {}), state.get("learned_rules", []))
     return {"final_report": report}
 
 def build_synthloop_graph():

@@ -37,7 +37,7 @@ class OpenTargetsClient:
         return hits[0]["id"] if hits else None
 
     def get_target_drugs_and_pathways(self, gene_symbol: str) -> Dict[str, Any]:
-        """Fetch Reactome pathways, tractability, and clinical drugs for a gene."""
+        """Fetch Reactome pathways, tractability, DepMap CRISPR essentiality, and clinical drugs."""
         ensembl_id = self.search_target_id(gene_symbol)
         if not ensembl_id:
             return {"gene_symbol": gene_symbol, "error": "Target not found"}
@@ -57,6 +57,15 @@ class OpenTargetsClient:
               label
               modality
               value
+            }
+            depMapEssentiality {
+              tissueId
+              tissueName
+              screens {
+                depmapId
+                cellLineName
+                geneEffect
+              }
             }
             drugAndClinicalCandidates {
               rows {
@@ -94,6 +103,25 @@ class OpenTargetsClient:
                     "max_stage": drug.get("maximumClinicalStage")
                 }
 
+        # Summarize DepMap CRISPR gene effect scores (Chronos < -0.5 indicates strong essentiality)
+        all_effects = []
+        top_tissues = []
+        for tissue in target_data.get("depMapEssentiality", []) or []:
+            screens = tissue.get("screens", []) or []
+            scores = [s["geneEffect"] for s in screens if s.get("geneEffect") is not None]
+            if scores:
+                min_score = min(scores)
+                all_effects.extend(scores)
+                top_tissues.append({"tissue": tissue.get("tissueName"), "min_gene_effect": round(min_score, 3)})
+
+        top_tissues.sort(key=lambda x: x["min_gene_effect"])
+        strongest_effect = round(min(all_effects), 3) if all_effects else None
+        depmap_summary = {
+            "strongest_gene_effect": strongest_effect,
+            "is_strongly_essential": bool(strongest_effect is not None and strongest_effect <= -0.5),
+            "most_sensitive_tissues": top_tissues[:3]
+        }
+
         pathways = [
             {"id": p["pathwayId"], "name": p["pathway"], "category": p["topLevelTerm"]}
             for p in target_data.get("pathways", [])[:10]
@@ -108,13 +136,13 @@ class OpenTargetsClient:
             "ensembl_id": target_data.get("id"),
             "gene_symbol": target_data.get("approvedSymbol"),
             "approved_name": target_data.get("approvedName"),
+            "depmap_crispr": depmap_summary,
             "tractability": tractability,
             "pathways": pathways,
             "known_drugs": list(seen_drugs.values())
         }
 
     def fetch_and_cache_targets(self, gene_symbols: list[str], filename: str = "bypass_targets.json") -> Dict[str, Any]:
-        """Fetch drug/pathway profiles for key resistance genes and cache to data/."""
         results = {}
         for symbol in gene_symbols:
             results[symbol] = self.get_target_drugs_and_pathways(symbol)
@@ -131,6 +159,6 @@ class OpenTargetsClient:
 if __name__ == "__main__":
     ot = OpenTargetsClient()
     profiles = ot.fetch_and_cache_targets(["KRAS", "MET", "EGFR", "PTPN11"])
-    print(f"[OK] Cached {len(profiles)} target profiles to data/bypass_targets.json")
     for sym, info in profiles.items():
-        print(f"     {sym} ({info.get('ensembl_id')}): {len(info.get('known_drugs', []))} known drugs, {len(info.get('pathways', []))} pathways")
+        dm = info.get("depmap_crispr", {})
+        print(f"[OK] {sym}: DepMap Chronos={dm.get('strongest_gene_effect')} (Essential={dm.get('is_strongly_essential')})")
