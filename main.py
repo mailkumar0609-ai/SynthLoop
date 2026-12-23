@@ -1,4 +1,4 @@
-"""SynthLoop API Ã¢â‚¬â€ Adaptive Cancer Drug Resistance & Combination Copilot.
+"""SynthLoop API — Adaptive Cancer Drug Resistance & Combination Copilot.
 
 Serves the single-page frontend at "/" and exposes:
   GET  /api/state     -> cached hypothesis report + learned heuristic rules + presets
@@ -117,6 +117,16 @@ class DiscoverRequest(BaseModel):
     pubmed_query: Optional[str] = Field(None, description="Override for the PubMed search string")
     fetch_fresh: bool = Field(False, description="Re-fetch PubMed abstracts and OpenTargets profiles")
     max_papers: int = Field(8, ge=1, le=25)
+    min_date: Optional[str] = Field(
+        None, description="Earliest publication date, YYYY, YYYY/MM or YYYY/MM/DD"
+    )
+    max_date: Optional[str] = Field(
+        None,
+        description=(
+            "Latest publication date. Set this to run a retrospective time-split: "
+            "the pipeline then sees no literature published after the cutoff."
+        ),
+    )
 
 
 class FeedbackRequest(BaseModel):
@@ -170,10 +180,17 @@ def discover(req: DiscoverRequest) -> Dict[str, Any]:
 
     if req.fetch_fresh:
         try:
-            papers = PubMedClient().fetch_and_cache(
-                req.pubmed_query or req.query, max_results=req.max_papers
+            client = PubMedClient()
+            papers = client.fetch_and_cache(
+                req.pubmed_query or req.query,
+                max_results=req.max_papers,
+                min_date=req.min_date,
+                max_date=req.max_date,
             )
-            sources["papers"] = "pubmed-live"
+            # Each query caches under its own slug, so this never overwrites the
+            # seed corpus; say where it landed rather than just "pubmed-live".
+            window = f" [{req.min_date or '*'}..{req.max_date or '*'}]" if (req.min_date or req.max_date) else ""
+            sources["papers"] = f"pubmed-live -> data/{client.last_cache_path}{window}"
         except Exception as exc:  # noqa: BLE001 - fall back to the cached corpus
             papers = _read_json(PAPERS_FILE, [])
             sources["papers"] = f"cache (PubMed fetch failed: {exc})"

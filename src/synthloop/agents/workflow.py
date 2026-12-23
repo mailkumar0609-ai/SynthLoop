@@ -5,8 +5,6 @@ import difflib
 from pathlib import Path
 from typing import TypedDict, List, Dict, Any
 from dotenv import load_dotenv
-from litellm import completion
-from langgraph.graph import StateGraph, END
 
 from synthloop.agents.schemas import (
     ScoutExtractionResult,
@@ -36,6 +34,8 @@ def get_model_for_role(role: str) -> str:
 
 def call_llm_with_fallback(prompt: str, role: str = "reasoning", temperature: float = 0.1) -> str:
     """Call role-specific OpenRouter model, falling back to DeepSeek if credits/rate limits occur."""
+    from litellm import completion  # lazy: keeps the deterministic core import-light
+
     primary_model = get_model_for_role(role)
     fallback_model = "openrouter/deepseek/deepseek-chat"
     try:
@@ -115,7 +115,7 @@ from synthloop.tools.clinicaltrials_client import ClinicalTrialsClient
 from synthloop.agents.auditor import audit_hypotheses
 
 def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
-    """Node 3 (Deterministic): Enrich each hypothesis with live ClinicalTrials.gov novelty status."""
+    """Node 6 (Deterministic): Enrich each hypothesis with live ClinicalTrials.gov novelty status."""
     ct = ClinicalTrialsClient()
     report = dict(state.get("final_report", {}))
     hypotheses = report.get("hypotheses", [])
@@ -123,7 +123,7 @@ def trial_verifier_node(state: SynthLoopState) -> Dict[str, Any]:
         trial_info = ct.check_combination_trials(h["primary_drug"], h["partner_drug"])
         h["novelty_status"] = trial_info["novelty_status"]
         h["clinical_trials"] = trial_info["trials"]
-    report["hypotheses"] = audit_hypotheses(hypotheses, state.get("papers", []), state.get("targets_db", {}), state.get("learned_rules", []))
+    report["hypotheses"] = hypotheses
     return {"final_report": report}
 
 # The synthesizer is told to use only drugs from the verified OpenTargets list,
@@ -181,7 +181,7 @@ def drug_pinning_node(state: SynthLoopState) -> Dict[str, Any]:
             h["partner_drug_chembl_id"] = entry["chembl_id"]
             h["partner_drug_target_gene"] = entry["gene"]
 
-    report["hypotheses"] = audit_hypotheses(hypotheses, state.get("papers", []), state.get("targets_db", {}), state.get("learned_rules", []))
+    report["hypotheses"] = hypotheses
     return {"final_report": report}
 
 # A learned rule's weight_adjustment is applied here, deterministically, instead
@@ -204,8 +204,20 @@ def rule_bearing_on(rule: Dict[str, Any], hypothesis: Dict[str, Any]):
         return (f"{gene} target", GENE_MATCH_DAMPING)
     return None
 
+def audit_node(state: SynthLoopState) -> Dict[str, Any]:
+    """Node 4 (Deterministic): run the anti-hallucination audit gate exactly once."""
+    report = dict(state.get("final_report", {}))
+    report["hypotheses"] = audit_hypotheses(
+        [dict(h) for h in report.get("hypotheses", [])],
+        state.get("papers", []),
+        state.get("targets_db", {}),
+        state.get("learned_rules", []),
+    )
+    return {"final_report": report}
+
+
 def memory_rescoring_node(state: SynthLoopState) -> Dict[str, Any]:
-    """Node 4 (Deterministic): apply learned weight adjustments, then re-rank."""
+    """Node 5 (Deterministic): apply learned weight adjustments, then re-rank."""
     report = dict(state.get("final_report", {}))
     hypotheses = [dict(h) for h in report.get("hypotheses", [])]
     rules = state.get("learned_rules", []) or []
@@ -236,22 +248,26 @@ def memory_rescoring_node(state: SynthLoopState) -> Dict[str, Any]:
     for position, h in enumerate(hypotheses, start=1):
         h["rank"] = position
 
-    report["hypotheses"] = audit_hypotheses(hypotheses, state.get("papers", []), state.get("targets_db", {}), state.get("learned_rules", []))
+    report["hypotheses"] = hypotheses
     return {"final_report": report}
 
 def build_synthloop_graph():
+    from langgraph.graph import StateGraph, END  # lazy, as above
+
     graph = StateGraph(SynthLoopState)
     graph.add_node("scout", literature_scout_node)
     graph.add_node("synthesizer", hypothesis_synthesizer_node)
 
     graph.add_node("pinner", drug_pinning_node)
+    graph.add_node("auditor", audit_node)
     graph.add_node("rescorer", memory_rescoring_node)
     graph.add_node("verifier", trial_verifier_node)
 
     graph.set_entry_point("scout")
     graph.add_edge("scout", "synthesizer")
     graph.add_edge("synthesizer", "pinner")
-    graph.add_edge("pinner", "rescorer")
+    graph.add_edge("pinner", "auditor")
+    graph.add_edge("auditor", "rescorer")
     graph.add_edge("rescorer", "verifier")
     graph.add_edge("verifier", END)
 

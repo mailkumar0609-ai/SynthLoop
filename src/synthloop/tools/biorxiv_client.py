@@ -37,7 +37,9 @@ class BioRxivClient:
                     "abstract": abstract,
                     "journal": item.get("bookOrReportDetails", {}).get("publisher", "bioRxiv / Preprint"),
                     "year": str(item.get("pubYear", "2026")),
-                    "url": f"https://doi.org{doi}" if doi else f"https://europepmc.org{ppr_id}"
+                    # Both templates need their separator: doi.org<doi> and
+                    # europepmc.org<id> do not resolve.
+                    "url": f"https://doi.org/{doi}" if doi else f"https://europepmc.org/article/PPR/{ppr_id}"
                 })
             return preprints
         except Exception as e:

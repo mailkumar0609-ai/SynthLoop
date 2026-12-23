@@ -10,6 +10,25 @@ from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 
+PUBMED_ARTICLE = "https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
+EUROPEPMC_PREPRINT = "https://europepmc.org/article/PPR/{ppr_id}"
+
+
+def citation_link(identifier: Any) -> str:
+    """Markdown link for one citation.
+
+    Preprints arrive from the bioRxiv client as 'PPR:PPR123456' and everything
+    else is a PubMed ID. Both link templates carry their path separators: the
+    previous inline version built europepmc.org<id> and nih.gov/<pmid>, neither
+    of which resolves.
+    """
+    ident = str(identifier).strip()
+    if ident.upper().startswith("PPR:"):
+        ppr_id = ident[4:].strip()
+        return f"[{ppr_id}]({EUROPEPMC_PREPRINT.format(ppr_id=ppr_id)})"
+    return f"[PMID:{ident}]({PUBMED_ARTICLE.format(pmid=ident)})"
+
+
 class DossierExporter:
     def __init__(self, data_dir: Path | None = None):
         self.data_dir = data_dir or (Path(__file__).resolve().parents[3] / "data")
@@ -88,16 +107,16 @@ class DossierExporter:
         else:
             for h in data["hypotheses"]:
                 pmids = ", ".join(
-                    [f"[{p}](https://europepmc.org{p.replace(\x27PPR:\x27, \x27\x27)})" if str(p).startswith("PPR:") else f"[PMID:{p}](https://nih.gov{p}/)" for p in h.get("supporting_pmids", [])]
+                    citation_link(p) for p in h.get("supporting_pmids", [])
                 ) or "N/A"
                 novelty = h.get("novelty_status", "Not checked")
                 prov = self._provenance(h)
                 confidence = f"- **Confidence Score:** `{prov['score']}`"
                 if prov["moved"]:
                     confidence += (
-                        f" â€” raised from `{prov['base']}`"
+                        f" — raised from `{prov['base']}`"
                         if prov["score"] > prov["base"]
-                        else f" â€” lowered from `{prov['base']}`"
+                        else f" — lowered from `{prov['base']}`"
                     ) + " by continuous-learning memory"
                 lines.extend([
                     f"### #{h['rank']}: {h['primary_drug']} + {h['partner_drug']}",
@@ -106,7 +125,7 @@ class DossierExporter:
                 ])
                 identity = self._drug_identity(h)
                 if identity:
-                    lines.append(f"- **Partner Drug:** {h['partner_drug']} â€” {identity}")
+                    lines.append(f"- **Partner Drug:** {h['partner_drug']} — {identity}")
                 if prov["detail"]:
                     lines.append(f"- **Memory Adjustment:** {prov['detail']}")
                 lines.extend([
@@ -119,7 +138,7 @@ class DossierExporter:
                 if trials:
                     lines.append("**Registered Combination Trials:**")
                     for t in trials:
-                        lines.append(f"  - [{t['nct_id']}]({t['url']}) â€” {t['title']} ({t['phase']}, {t['status']})")
+                        lines.append(f"  - [{t['nct_id']}]({t['url']}) — {t['title']} ({t['phase']}, {t['status']})")
                     lines.append("")
 
         lines.extend([
@@ -148,7 +167,7 @@ class DossierExporter:
             if "error" in info:
                 continue
             drug_names = ", ".join([d["name"] for d in info.get("known_drugs", [])[:8]]) or "None listed"
-            lines.append(f"- **{sym}** (`{info.get('ensembl_id', '')}` â€” {info.get('approved_name', '')}): Top clinical agents include _{drug_names}_.")
+            lines.append(f"- **{sym}** (`{info.get('ensembl_id', '')}` — {info.get('approved_name', '')}): Top clinical agents include _{drug_names}_.")
 
         return "\n".join(lines)
 
@@ -196,7 +215,7 @@ class DossierExporter:
         )
 
         story = [
-            Paragraph("SynthLoop â€” Oncology Combination &amp; Resistance Dossier", title_style),
+            Paragraph("SynthLoop — Oncology Combination &amp; Resistance Dossier", title_style),
             Paragraph(
                 f"<b>Query:</b> {data['query']} &nbsp;|&nbsp; "
                 f"<b>Generated:</b> {data['generated_at']} &nbsp;|&nbsp; "
@@ -229,7 +248,7 @@ class DossierExporter:
                 identity = self._drug_identity(h)
                 if identity:
                     story.append(Paragraph(
-                        f"<b>Partner Drug:</b> {escape(h['partner_drug'])} â€” {escape(identity)}",
+                        f"<b>Partner Drug:</b> {escape(h['partner_drug'])} — {escape(identity)}",
                         meta_style
                     ))
                 if prov["detail"]:

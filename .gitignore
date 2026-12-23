@@ -7,3 +7,4 @@ data/*.json
 data/*.md
 data/*.pdf
 .env.*
+data/corpora/
