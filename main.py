@@ -36,6 +36,7 @@ MEMORY_FILE = DATA_DIR / "heuristic_memory.json"
 load_dotenv()
 
 from synthloop.agents.workflow import build_synthloop_graph, get_model_for_role  # noqa: E402
+from synthloop.memory.graph_memory import GraphMemory  # noqa: E402
 from synthloop.memory.reflection_loop import ContinuousLearningMemory  # noqa: E402
 from synthloop.tools.dossier_exporter import DossierExporter  # noqa: E402
 from synthloop.tools.opentargets_client import OpenTargetsClient  # noqa: E402
@@ -84,6 +85,20 @@ QUICK_REASONS: Dict[str, List[str]] = {
         "Dose-Limiting Myelosuppression",
     ],
 }
+
+
+def _sync_graph(**payload: Any) -> Dict[str, Any]:
+    """Project current JSON state into the graph. Best-effort by design: the
+    JSON files stay authoritative, so an unreachable graph must never fail a
+    request. Returns a status the caller can surface but need not act on."""
+    graph = GraphMemory()
+    if not graph.configured:
+        return {"synced": False, "reason": "not configured"}
+    try:
+        with graph:
+            return {"synced": True, "counts": graph.sync_all(**payload)}
+    except Exception as exc:  # noqa: BLE001
+        return {"synced": False, "reason": f"{type(exc).__name__}: {exc}"}
 
 
 def _read_json(path: Path, default: Any) -> Any:
@@ -212,6 +227,7 @@ def discover(req: DiscoverRequest) -> Dict[str, Any]:
         "extracted_triples": result.get("extracted_triples", []),
         "learned_rules": learned_rules,
         "sources": sources,
+        "graph": _sync_graph(targets_db=targets_db, rules=learned_rules, report=report),
         "corpus": {
             "paper_count": len(papers),
             "target_genes": sorted(targets_db),
@@ -238,7 +254,57 @@ def feedback(req: FeedbackRequest) -> Dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=502, detail=f"Reflection agent failed: {exc}") from exc
 
-    return {"rule": rule, "learned_rules": memory.load_rules()}
+    all_rules = memory.load_rules()
+    return {
+        "rule": rule,
+        "learned_rules": all_rules,
+        "graph": _sync_graph(rules=all_rules),
+    }
+
+
+@app.post("/api/graph/sync")
+def graph_sync() -> Dict[str, Any]:
+    """Project everything currently in data/ into the graph."""
+    return _sync_graph(
+        targets_db=_read_json(TARGETS_FILE, {}),
+        rules=_read_json(MEMORY_FILE, []),
+        report=_read_json(REPORT_FILE, {}),
+    )
+
+
+@app.get("/api/graph/status")
+def graph_status() -> Dict[str, Any]:
+    """Connectivity and node counts. Never raises; reports failure as data."""
+    graph = GraphMemory()
+    try:
+        status = graph.verify()
+        if status.get("connected"):
+            try:
+                status["counts"] = graph.stats()
+            except Exception as exc:  # noqa: BLE001
+                status["counts_error"] = f"{type(exc).__name__}: {exc}"
+        return status
+    finally:
+        # verify() opens a driver even when it cannot connect, so close it here
+        # rather than only on the success path.
+        graph.close()
+
+
+@app.get("/api/graph/drug/{drug_name}")
+def graph_drug(drug_name: str, limit: int = 25) -> Dict[str, Any]:
+    """Multi-hop view of one drug: its own targets and pathways, plus heuristics
+    learned on *other* targets that share a pathway with it."""
+    graph = GraphMemory()
+    if not graph.configured:
+        raise HTTPException(status_code=503, detail="Graph memory is not configured.")
+    try:
+        with graph:
+            return {
+                **graph.drug_context(drug_name),
+                "related_rules_via_pathways": graph.rules_via_pathways(drug_name, limit=limit),
+            }
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"Graph query failed: {exc}") from exc
 
 
 
