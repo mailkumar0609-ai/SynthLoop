@@ -8,3 +8,4 @@ data/*.md
 data/*.pdf
 .env.*
 data/corpora/
+data/validation/
