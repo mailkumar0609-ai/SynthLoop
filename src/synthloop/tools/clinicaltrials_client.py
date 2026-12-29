@@ -49,20 +49,36 @@ class ClinicalTrialsClient:
             return f"CROWDED / LATE-STAGE ({total} {plural}, phase 3 in sample)"
         return f"EARLY CLINICAL VALIDATION ({total} {plural})"
 
-    def _request(self, primary_drug: str, partner_drug: str, page_size: int) -> Dict[str, Any]:
-        res = requests.get(
-            self.BASE_URL,
-            params={
-                "query.intr": f"{primary_drug} AND {partner_drug}",
-                "pageSize": max(1, min(page_size, 1000)),
-                "countTotal": "true",
-                "format": "json",
-            },
-            headers=self.headers,
-            timeout=30,
-        )
+    def _request(self, term: str, page_size: int, page_token: Optional[str] = None) -> Dict[str, Any]:
+        params = {
+            "query.intr": term,
+            "pageSize": max(1, min(page_size, 1000)),
+            "countTotal": "true",
+            "format": "json",
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        res = requests.get(self.BASE_URL, params=params, headers=self.headers, timeout=30)
         res.raise_for_status()
         return res.json()
+
+    def drug_trials(self, drug: str, page_size: int = 200, max_pages: int = 5) -> List[Dict[str, Any]]:
+        """Every registered trial naming one drug, paged.
+
+        Used to build the answer set for target-level scoring: what a KRAS G12C
+        inhibitor was actually combined with after the cutoff. Paging is capped so
+        a popular drug cannot spin indefinitely; the cap is generous relative to
+        the ~100 trials these drugs have.
+        """
+        trials: List[Dict[str, Any]] = []
+        token = None
+        for _ in range(max_pages):
+            payload = self._request(drug, page_size, token)
+            trials.extend(self.parse_payload(payload, drug, "")["trials"])
+            token = payload.get("nextPageToken")
+            if not token:
+                break
+        return trials
 
     @classmethod
     def parse_payload(
@@ -74,7 +90,9 @@ class ClinicalTrialsClient:
             proto = s.get("protocolSection", {})
             id_mod = proto.get("identificationModule", {})
             status_mod = proto.get("statusModule", {})
-            phases = proto.get("designModule", {}).get("phases", [])
+            design = proto.get("designModule", {})
+            phases = design.get("phases", [])
+            arms_mod = proto.get("armsInterventionsModule", {})
             nct_id = id_mod.get("nctId", "")
 
             parsed_trials.append({
@@ -83,6 +101,19 @@ class ClinicalTrialsClient:
                 "status": status_mod.get("overallStatus", "UNKNOWN"),
                 "phase": ", ".join(phases) if phases else "N/A",
                 "start_date": status_mod.get("startDateStruct", {}).get("date", ""),
+                "study_type": design.get("studyType", ""),
+                "interventions": [
+                    str(i.get("name", "")).strip()
+                    for i in arms_mod.get("interventions", []) or []
+                    if i.get("name")
+                ],
+                # Per-arm intervention names, with the "Drug: " prefix stripped.
+                # Needed to tell a real combination arm from an umbrella trial
+                # that merely lists both drugs in separate arms.
+                "arms": [
+                    [str(n).split(":", 1)[-1].strip() for n in (g.get("interventionNames") or [])]
+                    for g in arms_mod.get("armGroups", []) or []
+                ],
                 "first_posted": status_mod.get("studyFirstPostInfo", {}).get("date", ""),
                 "url": f"https://{cls.BASE_HOST}/study/{nct_id}",
             })
@@ -110,7 +141,7 @@ class ClinicalTrialsClient:
         whole discovery run.
         """
         try:
-            payload = self._request(primary_drug, partner_drug, max_results)
+            payload = self._request(f"{primary_drug} AND {partner_drug}", max_results)
             return self.parse_payload(payload, primary_drug, partner_drug)
         except Exception as e:
             # trial_count -1 marks "not known", distinct from a genuine zero.
@@ -132,7 +163,7 @@ class ClinicalTrialsClient:
         never score a failed lookup as "no trials found", which would be recorded
         as a correct novelty prediction.
         """
-        payload = self._request(primary_drug, partner_drug, page_size)
+        payload = self._request(f"{primary_drug} AND {partner_drug}", page_size)
         return self.parse_payload(payload, primary_drug, partner_drug)
 
 

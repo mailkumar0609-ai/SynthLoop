@@ -68,6 +68,70 @@ def clinical_stage_rank(value: Any) -> float:
     return float(_STAGE_RANK.get(str(value or "").strip().upper(), 0))
 
 
+# Registries record whichever name the sponsor filed under, so a protocol often
+# names a drug by its development code. KRYSTAL-1's combination arm reads
+# ["MRTX849", "Cetuximab"], and MRTX849 is adagrasib: matching the literal string
+# "adagrasib" discarded a genuine combination arm, undercounting hits exactly as
+# the basket studies overcounted them.
+#
+# INCOMPLETE BY CONSTRUCTION. This covers the KRAS G12C drugs in play and nothing
+# else, so any new index drug needs an entry or its hits will be undercounted
+# silently. The durable fix is to resolve synonyms and trade names from ChEMBL or
+# OpenTargets (both expose them for a chembl_id) and cache them alongside the
+# target profiles; until then, treat a miss for an unlisted drug with suspicion.
+DRUG_ALIASES: Dict[str, List[str]] = {
+    "ADAGRASIB": ["MRTX849", "MRTX-849"],
+    "SOTORASIB": ["AMG 510", "AMG-510", "AMG510", "LUMAKRAS"],
+    "DIVARASIB": ["GDC-6036"],
+    "OLOMORASIB": ["LY3537982"],
+}
+
+
+def drug_name_variants(name: str) -> List[str]:
+    """A drug's own name plus any development codes or trade names it files under."""
+    base = str(name or "").strip()
+    variants = [base] if base else []
+    variants.extend(DRUG_ALIASES.get(base.upper(), []))
+    return [v.lower() for v in variants if v]
+
+
+def _mentions(haystack: str, drug: str) -> bool:
+    return any(v in haystack for v in drug_name_variants(drug))
+
+
+def pair_co_tested(trial: Dict[str, Any], primary: str, partner: str) -> Optional[str]:
+    """Whether a trial actually tests the two drugs together, or just names both.
+
+    The registry query is a text match over intervention fields, so it returns
+    any study mentioning both drugs. NCT06532149 is an observational sexual-health
+    study listing fourteen lung-cancer drugs; it matched "sotorasib AND
+    dabrafenib" and scored as a hit for a combination nobody is testing. Umbrella
+    trials do the same with one drug per arm.
+
+    Two conditions are required. The study must be INTERVENTIONAL, which excludes
+    observational cohorts that group patients by whatever therapy they arrived
+    on. And both drugs must appear in a single arm, which excludes umbrella
+    designs. Returns the basis, or None if the pair is not genuinely co-tested.
+
+    Trials with no annotated arms fall back to "interventional, arms unannotated"
+    and are reported separately: small combination studies sometimes omit arm
+    groups, so excluding them outright would undercount, but they are weaker
+    evidence than an explicit shared arm.
+    """
+    if str(trial.get("study_type", "")).upper() != "INTERVENTIONAL":
+        return None
+    arms = trial.get("arms") or []
+    for arm in arms:
+        joined = " | ".join(arm).lower()
+        if _mentions(joined, primary) and _mentions(joined, partner):
+            return "shared arm"
+    if not arms:
+        listed = " | ".join(trial.get("interventions") or []).lower()
+        if _mentions(listed, primary) and _mentions(listed, partner):
+            return "interventional, arms unannotated"
+    return None
+
+
 def _as_date(value: str) -> date:
     """Accept the same YYYY, YYYY/MM, YYYY/MM/DD forms the PubMed client takes."""
     text = str(value).strip().replace("/", "-")
@@ -79,7 +143,12 @@ def _as_date(value: str) -> date:
     raise ValueError(f"Unparseable cutoff date: {value!r}")
 
 
-def score_pair(trial_payload: Dict[str, Any], cutoff: date) -> Dict[str, Any]:
+def score_pair(
+    trial_payload: Dict[str, Any],
+    cutoff: date,
+    primary: str = "",
+    partner: str = "",
+) -> Dict[str, Any]:
     """Classify one pair's registry record against the cutoff.
 
     A trial with no parseable start date is counted as undated rather than
@@ -89,8 +158,17 @@ def score_pair(trial_payload: Dict[str, Any], cutoff: date) -> Dict[str, Any]:
     before: List[str] = []
     after: List[Dict[str, str]] = []
     undated: List[str] = []
+    excluded: List[Dict[str, str]] = []
 
     for trial in trial_payload.get("trials", []):
+        basis = pair_co_tested(trial, primary, partner) if primary and partner else "unchecked"
+        if basis is None:
+            excluded.append({
+                "nct_id": trial.get("nct_id", ""),
+                "study_type": trial.get("study_type", ""),
+                "reason": "names both drugs but does not co-test them",
+            })
+            continue
         started = parse_registry_date(trial.get("start_date")) or parse_registry_date(
             trial.get("first_posted")
         )
@@ -104,6 +182,7 @@ def score_pair(trial_payload: Dict[str, Any], cutoff: date) -> Dict[str, Any]:
                 "start_date": trial.get("start_date", ""),
                 "phase": trial.get("phase", ""),
                 "url": trial.get("url", ""),
+                "basis": basis,
             })
 
     if before:
@@ -121,6 +200,7 @@ def score_pair(trial_payload: Dict[str, Any], cutoff: date) -> Dict[str, Any]:
         "trials_before_cutoff": before,
         "trials_after_cutoff": after,
         "undated_trials": undated,
+        "excluded_trials": excluded,
         "first_trial_after_cutoff": after[0]["start_date"] if after else None,
     }
 
@@ -135,7 +215,7 @@ def evaluate(
     scored = []
     for position, (primary, partner) in enumerate(pairs, start=1):
         payload = client.combination_trials(primary, partner)
-        row = score_pair(payload, cutoff)
+        row = score_pair(payload, cutoff, primary, partner)
         row["rank"] = position
         row["primary_drug"], row["partner_drug"] = primary, partner
         scored.append(row)
@@ -219,14 +299,110 @@ def baseline_pairs(
     return pairs
 
 
+def drug_to_gene_index(targets_db: Dict[str, Any]) -> Dict[str, str]:
+    """Reverse OpenTargets: upper-cased drug name -> the gene it is listed under.
+
+    A drug can target several genes; the first listing wins, which is enough to
+    answer "was this bypass gene addressed at all". Amivantamab appears under
+    both EGFR and MET, so its attribution depends on iteration order - a known
+    limitation of collapsing a bispecific onto one gene.
+    """
+    index: Dict[str, str] = {}
+    for gene, info in (targets_db or {}).items():
+        if not isinstance(info, dict) or "error" in info:
+            continue
+        for drug in info.get("known_drugs", []) or []:
+            name = str(drug.get("name", "")).strip().upper()
+            if name:
+                index.setdefault(name, gene.upper())
+    return index
+
+
+def observed_partner_genes(
+    primary_drug: str,
+    cutoff: date,
+    targets_db: Dict[str, Any],
+    client: Optional[ClinicalTrialsClient] = None,
+) -> Dict[str, List[Dict[str, str]]]:
+    """The answer set: bypass genes actually co-targeted after the cutoff.
+
+    Pulls every trial naming the primary drug, keeps those that started after the
+    cutoff, and maps each co-intervention back to a gene. This is what pair-level
+    precision cannot see - proposing an EGFR inhibitor when the registry tested an
+    EGFR antibody is right about the target and wrong about the modality, and
+    those are different kinds of error.
+    """
+    client = client or ClinicalTrialsClient()
+    index = drug_to_gene_index(targets_db)
+    primary_upper = primary_drug.strip().upper()
+    observed: Dict[str, List[Dict[str, str]]] = {}
+
+    for trial in client.drug_trials(primary_drug):
+        started = parse_registry_date(trial.get("start_date")) or parse_registry_date(
+            trial.get("first_posted")
+        )
+        if started is None or started <= cutoff:
+            continue
+        for name in trial.get("interventions", []):
+            key = name.strip().upper()
+            if key == primary_upper:
+                continue
+            gene = index.get(key)
+            if gene:
+                observed.setdefault(gene, []).append({
+                    "drug": name,
+                    "nct_id": trial.get("nct_id", ""),
+                    "start_date": trial.get("start_date", ""),
+                })
+    return observed
+
+
+def score_targets(
+    scored: Sequence[Dict[str, Any]],
+    hypotheses: Sequence[Dict[str, Any]],
+    observed: Dict[str, List[Dict[str, str]]],
+) -> List[Dict[str, Any]]:
+    """Annotate each scored pair with whether its bypass gene was co-targeted."""
+    genes = [str(h.get("target_bypass_gene", "")).strip().upper() for h in hypotheses]
+    out = []
+    for row, gene in zip(scored, genes):
+        row = dict(row)
+        hits = observed.get(gene, [])
+        row["bypass_gene"] = gene
+        row["target_outcome"] = HIT if hits else MISS
+        row["target_evidence"] = hits[:3]
+        out.append(row)
+    return out
+
+
+def target_precision_at_k(scored: Sequence[Dict[str, Any]], k: int) -> Optional[float]:
+    """Distinct bypass genes co-targeted, over distinct genes proposed, in the
+    top k. Counted per gene rather than per pair so two hypotheses naming the
+    same gene cannot double-count a single correct target."""
+    top = [r for r in scored if r["rank"] <= k and r.get("bypass_gene")]
+    if not top:
+        return None
+    by_gene = {r["bypass_gene"]: r["target_outcome"] for r in top}
+    return round(sum(1 for v in by_gene.values() if v == HIT) / len(by_gene), 3)
+
+
 def summarise(scored: Sequence[Dict[str, Any]], ks: Sequence[int] = (1, 3)) -> Dict[str, Any]:
     counts = {outcome: sum(1 for r in scored if r["outcome"] == outcome)
               for outcome in (HIT, MISS, PRIOR_ART)}
-    return {
+    summary = {
         "pairs_scored": len(scored),
         "counts": counts,
         "precision_at_k": {f"P@{k}": precision_at_k(scored, k) for k in ks},
     }
+    if any("target_outcome" in r for r in scored):
+        summary["target_counts"] = {
+            outcome: sum(1 for r in scored if r.get("target_outcome") == outcome)
+            for outcome in (HIT, MISS)
+        }
+        summary["target_precision_at_k"] = {
+            f"T@{k}": target_precision_at_k(scored, k) for k in ks
+        }
+    return summary
 
 
 def to_markdown(report: Dict[str, Any]) -> str:
@@ -244,17 +420,28 @@ def to_markdown(report: Dict[str, Any]) -> str:
         "",
         "## Results",
         "",
-        "| Arm | Pairs | Hits | Misses | Prior art | P@1 | P@3 |",
-        "|---|---|---|---|---|---|---|",
+        "Pair-level asks whether the exact combination reached a trial. Target-level "
+        "asks whether the bypass gene was co-targeted at all, by any drug.",
+        "",
+        "| Arm | Pairs | Hits | Misses | Prior art | P@1 | P@3 | T@1 | T@3 |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
+    fmt = lambda v: "n/a" if v is None else f"{v:.3f}"
     for arm in ("pipeline", "baseline"):
         s = report[arm]["summary"]
         p = s["precision_at_k"]
-        fmt = lambda v: "n/a" if v is None else f"{v:.3f}"
+        t = s.get("target_precision_at_k", {})
         lines.append(
             f"| {arm} | {s['pairs_scored']} | {s['counts']['hit']} | {s['counts']['miss']} "
-            f"| {s['counts']['prior_art']} | {fmt(p.get('P@1'))} | {fmt(p.get('P@3'))} |"
+            f"| {s['counts']['prior_art']} | {fmt(p.get('P@1'))} | {fmt(p.get('P@3'))} "
+            f"| {fmt(t.get('T@1'))} | {fmt(t.get('T@3'))} |"
         )
+
+    observed = report.get("observed_partner_genes") or {}
+    if observed:
+        lines += ["", "## Bypass genes actually co-targeted after the cutoff", ""]
+        for gene, drugs in sorted(observed.items()):
+            lines.append(f"- **{gene}** — {', '.join(drugs[:6])}")
 
     for arm in ("pipeline", "baseline"):
         lines += ["", f"## {arm.capitalize()} pairs", ""]
@@ -265,7 +452,13 @@ def to_markdown(report: Dict[str, Any]) -> str:
                 detail = f" — first trial {first['start_date']} ([{first['nct_id']}]({first['url']}))"
             elif r["outcome"] == PRIOR_ART:
                 detail = f" — already registered at cutoff ({len(r['trials_before_cutoff'])} trial(s))"
-            lines.append(f"{r['rank']}. **{r['pair']}** — `{r['outcome']}`{detail}")
+            target = ""
+            if r.get("bypass_gene"):
+                target = f" · target `{r['target_outcome']}` ({r['bypass_gene']}"
+                if r.get("target_evidence"):
+                    target += f", e.g. {r['target_evidence'][0]['drug']}"
+                target += ")"
+            lines.append(f"{r['rank']}. **{r['pair']}** — `{r['outcome']}`{detail}{target}")
 
     lines += [
         "",
@@ -368,6 +561,17 @@ def run(
     pipeline_scored = evaluate(pipeline_pairs, cutoff_date, client)
     baseline_scored = evaluate(base_pairs, cutoff_date, client)
 
+    # Target-level scoring: which bypass genes were actually co-targeted after
+    # the cutoff, regardless of which drug against them was used.
+    observed = observed_partner_genes(index_drug, cutoff_date, targets_db, client)
+    gene_index = drug_to_gene_index(targets_db)
+    pipeline_scored = score_targets(pipeline_scored, hypotheses, observed)
+    baseline_scored = score_targets(
+        baseline_scored,
+        [{"target_bypass_gene": gene_index.get(partner.upper(), "")} for _, partner in base_pairs],
+        observed,
+    )
+
     years = [str(p.get("year", "")) for p in papers if str(p.get("year", "")).isdigit()]
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -381,6 +585,9 @@ def run(
             "index_drug": index_drug,
             "learned_rules_applied": len(learned_rules),
             "date_type": date_type,
+        },
+        "observed_partner_genes": {
+            gene: sorted({e["drug"] for e in entries}) for gene, entries in observed.items()
         },
         "pipeline": {"scored": pipeline_scored, "summary": summarise(pipeline_scored)},
         "baseline": {
