@@ -1,0 +1,142 @@
+{
+  "target_query": "KRAS G12C inhibitor acquired resistance combinations",
+  "hypotheses": [
+    {
+      "rank": 1,
+      "primary_drug": "Adagrasib",
+      "partner_drug": "TEPOTINIB",
+      "target_bypass_gene": "MET",
+      "biological_rationale": "Adagrasib resistance occurs via MET amplification (PMID: 34953682). Tepotinib, a MET inhibitor, blocks MET-mediated bypass signaling, restoring KRAS G12C inhibition efficacy.",
+      "supporting_pmids": [
+        "34953682"
+      ],
+      "confidence_score": 0.99,
+      "partner_drug_proposed": "Tepotinib",
+      "drug_verification": "VERIFIED",
+      "partner_drug_chembl_id": "CHEMBL3402762",
+      "partner_drug_target_gene": "MET",
+      "drug_target_verified": true,
+      "depmap_essentiality": {
+        "strongest_gene_effect": -1.773,
+        "is_strongly_essential": true,
+        "most_sensitive_tissues": [
+          {
+            "tissue": "subdivision of digestive tract",
+            "min_gene_effect": -1.773
+          },
+          {
+            "tissue": "other",
+            "min_gene_effect": -1.68
+          },
+          {
+            "tissue": "lung",
+            "min_gene_effect": -1.648
+          }
+        ]
+      },
+      "audit_flags": [
+        "Applied RULE-002 validation boost (+0.4)"
+      ],
+      "base_confidence_score": 0.99,
+      "memory_adjustments": [
+        {
+          "rule_id": "RULE-002",
+          "rule_type": "BOOST",
+          "basis": "exact pair",
+          "applied_weight": 0.4
+        }
+      ],
+      "novelty_status": "NOVEL WHITE-SPACE (0 Registered Trials)",
+      "clinical_trials": []
+    },
+    {
+      "rank": 2,
+      "primary_drug": "Adagrasib",
+      "partner_drug": "CAPMATINIB",
+      "target_bypass_gene": "MET",
+      "biological_rationale": "Adagrasib resistance occurs via HGF/c-MET axis activation (PMID: 41581311). Capmatinib, a MET inhibitor, blocks MET-mediated bypass signaling, restoring KRAS G12C inhibition efficacy.",
+      "supporting_pmids": [
+        "41581311"
+      ],
+      "confidence_score": 0.99,
+      "partner_drug_proposed": "Capmatinib",
+      "drug_verification": "VERIFIED",
+      "partner_drug_chembl_id": "CHEMBL3188267",
+      "partner_drug_target_gene": "MET",
+      "drug_target_verified": true,
+      "depmap_essentiality": {
+        "strongest_gene_effect": -1.773,
+        "is_strongly_essential": true,
+        "most_sensitive_tissues": [
+          {
+            "tissue": "subdivision of digestive tract",
+            "min_gene_effect": -1.773
+          },
+          {
+            "tissue": "other",
+            "min_gene_effect": -1.68
+          },
+          {
+            "tissue": "lung",
+            "min_gene_effect": -1.648
+          }
+        ]
+      },
+      "audit_flags": [
+        "Applied RULE-002 validation boost (+0.4)"
+      ],
+      "base_confidence_score": 0.99,
+      "memory_adjustments": [
+        {
+          "rule_id": "RULE-002",
+          "rule_type": "BOOST",
+          "basis": "MET target",
+          "applied_weight": 0.2
+        }
+      ],
+      "novelty_status": "NOVEL WHITE-SPACE (0 Registered Trials)",
+      "clinical_trials": []
+    },
+    {
+      "rank": 3,
+      "primary_drug": "Sotorasib",
+      "partner_drug": "BATOPROTAFIB",
+      "target_bypass_gene": "PTPN11",
+      "biological_rationale": "Sotorasib resistance involves AKT-mTOR bypass signaling (PMID: 37831779). Batoprotafib, a SHP2 inhibitor, blocks PTPN11-mediated RTK signaling, preventing bypass pathway activation.",
+      "supporting_pmids": [
+        "37831779"
+      ],
+      "confidence_score": 0.8,
+      "partner_drug_proposed": "Batoprotafib",
+      "drug_verification": "VERIFIED",
+      "partner_drug_chembl_id": "CHEMBL4650521",
+      "partner_drug_target_gene": "PTPN11",
+      "drug_target_verified": true,
+      "depmap_essentiality": {
+        "strongest_gene_effect": -2.604,
+        "is_strongly_essential": true,
+        "most_sensitive_tissues": [
+          {
+            "tissue": "intestine",
+            "min_gene_effect": -2.604
+          },
+          {
+            "tissue": "lung",
+            "min_gene_effect": -2.544
+          },
+          {
+            "tissue": "breast",
+            "min_gene_effect": -2.427
+          }
+        ]
+      },
+      "audit_flags": [
+        "PASSED ALL DETERMINISTIC CHECKS"
+      ],
+      "base_confidence_score": 0.8,
+      "memory_adjustments": [],
+      "novelty_status": "NOVEL WHITE-SPACE (0 Registered Trials)",
+      "clinical_trials": []
+    }
+  ]
+}

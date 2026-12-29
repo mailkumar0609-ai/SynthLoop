@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: synthloop
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && pip install -e .
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_NAME
+        value: SynthLoop
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: SCOUT_MODEL
+        value: openrouter/deepseek/deepseek-chat
+      - key: REASONING_MODEL
+        value: openrouter/anthropic/claude-opus-5.5
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USERNAME
+        value: neo4j
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: NCBI_EMAIL
+        value: contact@synthloop.ai

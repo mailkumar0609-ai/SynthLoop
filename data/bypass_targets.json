@@ -1,0 +1,1266 @@
+{
+  "KRAS": {
+    "ensembl_id": "ENSG00000133703",
+    "gene_symbol": "KRAS",
+    "approved_name": "KRas proto-oncogene, GTPase",
+    "depmap_crispr": {
+      "strongest_gene_effect": -4.461,
+      "is_strongly_essential": true,
+      "most_sensitive_tissues": [
+        {
+          "tissue": "pancreas",
+          "min_gene_effect": -4.461
+        },
+        {
+          "tissue": "external soft tissue zone",
+          "min_gene_effect": -3.923
+        },
+        {
+          "tissue": "bile duct",
+          "min_gene_effect": -3.567
+        }
+      ]
+    },
+    "tractability": [
+      {
+        "label": "Approved Drug",
+        "modality": "SM"
+      },
+      {
+        "label": "Structure with Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "High-Quality Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "UniProt loc high conf",
+        "modality": "AB"
+      },
+      {
+        "label": "GO CC high conf",
+        "modality": "AB"
+      },
+      {
+        "label": "Literature",
+        "modality": "PR"
+      },
+      {
+        "label": "UniProt Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Database Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Half-life Data",
+        "modality": "PR"
+      },
+      {
+        "label": "Small Molecule Binder",
+        "modality": "PR"
+      }
+    ],
+    "pathways": [
+      {
+        "id": "R-HSA-167044",
+        "name": "Signalling to RAS",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-2428933",
+        "name": "SHC-related events triggered by IGF1R",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-9670439",
+        "name": "Signaling by phosphorylated juxtamembrane, extracellular and kinase domain KIT mutants",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-9656223",
+        "name": "Signaling by RAF1 mutants",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-5673001",
+        "name": "RAF/MAP kinase cascade",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-9634635",
+        "name": "Estrogen-stimulated signaling through PRKCZ",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-2179392",
+        "name": "EGFR Transactivation by Gastrin",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-5655291",
+        "name": "Signaling by FGFR4 in disease",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-6802955",
+        "name": "Paradoxical activation of RAF signaling by kinase inactive BRAF",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-8951936",
+        "name": "RUNX3 regulates p14-ARF",
+        "category": "Gene expression (Transcription)"
+      }
+    ],
+    "known_drugs": [
+      {
+        "chembl_id": "CHEMBL4535757",
+        "name": "SOTORASIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4594350",
+        "name": "ADAGRASIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL23293",
+        "name": "SALIRASIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      }
+    ]
+  },
+  "MET": {
+    "ensembl_id": "ENSG00000105976",
+    "gene_symbol": "MET",
+    "approved_name": "MET proto-oncogene, receptor tyrosine kinase",
+    "depmap_crispr": {
+      "strongest_gene_effect": -1.773,
+      "is_strongly_essential": true,
+      "most_sensitive_tissues": [
+        {
+          "tissue": "subdivision of digestive tract",
+          "min_gene_effect": -1.773
+        },
+        {
+          "tissue": "other",
+          "min_gene_effect": -1.68
+        },
+        {
+          "tissue": "lung",
+          "min_gene_effect": -1.648
+        }
+      ]
+    },
+    "tractability": [
+      {
+        "label": "Approved Drug",
+        "modality": "SM"
+      },
+      {
+        "label": "Structure with Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "High-Quality Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "High-Quality Pocket",
+        "modality": "SM"
+      },
+      {
+        "label": "Druggable Family",
+        "modality": "SM"
+      },
+      {
+        "label": "Approved Drug",
+        "modality": "AB"
+      },
+      {
+        "label": "GO CC high conf",
+        "modality": "AB"
+      },
+      {
+        "label": "UniProt loc med conf",
+        "modality": "AB"
+      },
+      {
+        "label": "UniProt SigP or TMHMM",
+        "modality": "AB"
+      },
+      {
+        "label": "Human Protein Atlas loc",
+        "modality": "AB"
+      },
+      {
+        "label": "Literature",
+        "modality": "PR"
+      },
+      {
+        "label": "UniProt Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Database Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Half-life Data",
+        "modality": "PR"
+      },
+      {
+        "label": "Small Molecule Binder",
+        "modality": "PR"
+      },
+      {
+        "label": "Advanced Clinical",
+        "modality": "OC"
+      }
+    ],
+    "pathways": [
+      {
+        "id": "R-HSA-8851805",
+        "name": "MET activates RAS signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-9022699",
+        "name": "MECP2 regulates neuronal receptors and channels",
+        "category": "Gene expression (Transcription)"
+      },
+      {
+        "id": "R-HSA-6811558",
+        "name": "PI5P, PP2A and IER3 Regulate PI3K/AKT Signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-9734091",
+        "name": "Drug-mediated inhibition of MET activation",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-8851907",
+        "name": "MET activates PI3K/AKT signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-2219530",
+        "name": "Constitutive Signaling by Aberrant PI3K in Cancer",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-8865999",
+        "name": "MET activates PTPN11",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-8875360",
+        "name": "InlB-mediated entry of Listeria monocytogenes into host cell",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-8874081",
+        "name": "MET activates PTK2 signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-5673001",
+        "name": "RAF/MAP kinase cascade",
+        "category": "Signal Transduction"
+      }
+    ],
+    "known_drugs": [
+      {
+        "chembl_id": "CHEMBL1236107",
+        "name": "SGX-523",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL1230609",
+        "name": "FORETINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3545419",
+        "name": "TELISOTUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3334567",
+        "name": "SAVOLITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3990032",
+        "name": "TELISOTUZUMAB VEDOTIN",
+        "drug_type": "Antibody drug conjugate",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3545307",
+        "name": "MERESTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3402762",
+        "name": "TEPOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL601719",
+        "name": "CRIZOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3545236",
+        "name": "BPI-9016",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL1743051",
+        "name": "ONARTUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL4461070",
+        "name": "SAR-125844",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3188267",
+        "name": "CAPMATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3545050",
+        "name": "BMS-817378",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL2108332",
+        "name": "BEPERMINOGENE PERPLASMID",
+        "drug_type": "Gene",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3984441",
+        "name": "NINGETINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL2103882",
+        "name": "TIVANTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL4297774",
+        "name": "AMIVANTAMAB",
+        "drug_type": "Antibody",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2133806",
+        "name": "JNJ-38877605",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3989914",
+        "name": "GLESATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3785909",
+        "name": "AMG-337",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3039525",
+        "name": "GOLVATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "chembl_id": "CHEMBL2001019",
+        "name": "PF-04217903",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL460702",
+        "name": "BMS-777607",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "chembl_id": "CHEMBL2103868",
+        "name": "CABOZANTINIB S-MALATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2103851",
+        "name": "AMUVATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL2105717",
+        "name": "CABOZANTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3545365",
+        "name": "ALTIRATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL4650326",
+        "name": "TEREVALEFIM",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3960488",
+        "name": "EMD-1204831",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL496102",
+        "name": "AMG-208",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3764045",
+        "name": "TAS-115",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL2323775",
+        "name": "MK-8033",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL4594472",
+        "name": "BAFISONTAMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3545359",
+        "name": "ARRY-300",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3989937",
+        "name": "CAPMATINIB HYDROCHLORIDE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4594292",
+        "name": "TEPOTINIB HYDROCHLORIDE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3301578",
+        "name": "EMIBETUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL1822792",
+        "name": "MK-2461",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      }
+    ]
+  },
+  "EGFR": {
+    "ensembl_id": "ENSG00000146648",
+    "gene_symbol": "EGFR",
+    "approved_name": "epidermal growth factor receptor",
+    "depmap_crispr": {
+      "strongest_gene_effect": -2.784,
+      "is_strongly_essential": true,
+      "most_sensitive_tissues": [
+        {
+          "tissue": "lung",
+          "min_gene_effect": -2.784
+        },
+        {
+          "tissue": "craniocervical region",
+          "min_gene_effect": -2.098
+        },
+        {
+          "tissue": "subdivision of digestive tract",
+          "min_gene_effect": -1.988
+        }
+      ]
+    },
+    "tractability": [
+      {
+        "label": "Approved Drug",
+        "modality": "SM"
+      },
+      {
+        "label": "Structure with Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "High-Quality Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "High-Quality Pocket",
+        "modality": "SM"
+      },
+      {
+        "label": "Druggable Family",
+        "modality": "SM"
+      },
+      {
+        "label": "Approved Drug",
+        "modality": "AB"
+      },
+      {
+        "label": "UniProt loc high conf",
+        "modality": "AB"
+      },
+      {
+        "label": "GO CC high conf",
+        "modality": "AB"
+      },
+      {
+        "label": "UniProt loc med conf",
+        "modality": "AB"
+      },
+      {
+        "label": "UniProt SigP or TMHMM",
+        "modality": "AB"
+      },
+      {
+        "label": "Human Protein Atlas loc",
+        "modality": "AB"
+      },
+      {
+        "label": "Literature",
+        "modality": "PR"
+      },
+      {
+        "label": "UniProt Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Database Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Half-life Data",
+        "modality": "PR"
+      },
+      {
+        "label": "Small Molecule Binder",
+        "modality": "PR"
+      },
+      {
+        "label": "Advanced Clinical",
+        "modality": "OC"
+      }
+    ],
+    "pathways": [
+      {
+        "id": "R-HSA-9009391",
+        "name": "Extra-nuclear estrogen signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-6811558",
+        "name": "PI5P, PP2A and IER3 Regulate PI3K/AKT Signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-180336",
+        "name": "SHC1 events in EGFR signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-8847993",
+        "name": "ERBB2 Activates PTK6 Signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-177929",
+        "name": "Signaling by EGFR",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-5637810",
+        "name": "Constitutive Signaling by EGFRvIII",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-182971",
+        "name": "EGFR downregulation",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-8863795",
+        "name": "Downregulation of ERBB2 signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-8857538",
+        "name": "PTK6 promotes HIF1A stabilization",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-8856825",
+        "name": "Cargo recognition for clathrin-mediated endocytosis",
+        "category": "Vesicle-mediated transport"
+      }
+    ],
+    "known_drugs": [
+      {
+        "chembl_id": "CHEMBL3678958",
+        "name": "RUSERONTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3544983",
+        "name": "TESEVATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL1173655",
+        "name": "AFATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4298088",
+        "name": "CETUXIMAB SAROTALOCAN",
+        "drug_type": "Antibody drug conjugate",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2109391",
+        "name": "MDX-447",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL1947204",
+        "name": "ALLITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3545311",
+        "name": "BRIGATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4558324",
+        "name": "LAZERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2109389",
+        "name": "IMGATUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL2105712",
+        "name": "AFATINIB DIMALEATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL5314410",
+        "name": "THELIATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3623290",
+        "name": "AZD-3759",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2_3"
+      },
+      {
+        "chembl_id": "CHEMBL5314411",
+        "name": "EPITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL1201827",
+        "name": "PANITUMUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2109388",
+        "name": "FUTUXIMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL554",
+        "name": "LAPATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3137345",
+        "name": "DULIGOTUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL607707",
+        "name": "PELITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL2109390",
+        "name": "MAB-425",
+        "drug_type": "Unknown",
+        "max_stage": "UNKNOWN"
+      },
+      {
+        "chembl_id": "CHEMBL4594549",
+        "name": "PIMURUTAMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2_3"
+      },
+      {
+        "chembl_id": "CHEMBL2408045",
+        "name": "SAPITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL6068478",
+        "name": "LAZERTINIB MESYLATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL545315",
+        "name": "CANERTINIB DIHYDROCHLORIDE",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3545396",
+        "name": "BMS-690514",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3545308",
+        "name": "ROCILETINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4650279",
+        "name": "TUXOBERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "chembl_id": "CHEMBL587723",
+        "name": "AEE-788",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "chembl_id": "CHEMBL3707277",
+        "name": "DEPATUXIZUMAB MAFODOTIN",
+        "drug_type": "Antibody drug conjugate",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3647420",
+        "name": "PYROTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL180022",
+        "name": "NERATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4650289",
+        "name": "KBP5209",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3989921",
+        "name": "NERATINIB MALEATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3989988",
+        "name": "MODOTUXIMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3663929",
+        "name": "NAQUOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3786343",
+        "name": "OLMUTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL553",
+        "name": "ERLOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL598797",
+        "name": "CUDC-101",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL2103842",
+        "name": "VARLITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2_3"
+      },
+      {
+        "chembl_id": "CHEMBL3787344",
+        "name": "NAZARTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL2107861",
+        "name": "ZALUTUMUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL1614725",
+        "name": "TAK-285",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL1201179",
+        "name": "LAPATINIB DITOSYLATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL1743047",
+        "name": "NECITUMUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4650319",
+        "name": "MOBOCERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2108038",
+        "name": "MATUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL4297865",
+        "name": "ABIVERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3786098",
+        "name": "PF-06459988",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL2108359",
+        "name": "NIMOTUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3707294",
+        "name": "DEPATUXIZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL4761468",
+        "name": "AUMOLERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4594472",
+        "name": "BAFISONTAMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL258940",
+        "name": "FALNIDAMOL",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL3545063",
+        "name": "OSIMERTINIB MESYLATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL6067986",
+        "name": "AV-412",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL2087361",
+        "name": "ICOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL31965",
+        "name": "CANERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL4297866",
+        "name": "ABIVERTINIB MALEATE",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL1079742",
+        "name": "ERLOTINIB HYDROCHLORIDE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4297842",
+        "name": "TOMUZOTUXIMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3545154",
+        "name": "POZIOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL4297774",
+        "name": "AMIVANTAMAB",
+        "drug_type": "Antibody",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL939",
+        "name": "GEFITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2029988",
+        "name": "CEP-32496",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "chembl_id": "CHEMBL1201577",
+        "name": "CETUXIMAB",
+        "drug_type": "Antibody",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3353410",
+        "name": "OSIMERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL1645462",
+        "name": "AC-480",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3545235",
+        "name": "SIMOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL24828",
+        "name": "VANDETANIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL3545200",
+        "name": "S-222611",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL4297661",
+        "name": "TARLOXOTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL2105719",
+        "name": "DACOMITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL1963502",
+        "name": "PKI-166",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "chembl_id": "CHEMBL3989970",
+        "name": "MAVELERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "chembl_id": "CHEMBL4297258",
+        "name": "FIRMONERTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL2107863",
+        "name": "RINDOPEPIMUT",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL3109738",
+        "name": "JNJ-26483327",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL4594515",
+        "name": "LOSATUXIZUMAB VEDOTIN",
+        "drug_type": "Antibody drug conjugate",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL4650281",
+        "name": "CLN-081",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "chembl_id": "CHEMBL422872",
+        "name": "AZD-4769",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1"
+      },
+      {
+        "chembl_id": "CHEMBL2110732",
+        "name": "DACOMITINIB ANHYDROUS",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4802239",
+        "name": "MOBOCERTINIB SUCCINATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "chembl_id": "CHEMBL4650290",
+        "name": "GC1118",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_2"
+      }
+    ]
+  },
+  "PTPN11": {
+    "ensembl_id": "ENSG00000179295",
+    "gene_symbol": "PTPN11",
+    "approved_name": "protein tyrosine phosphatase non-receptor type 11",
+    "depmap_crispr": {
+      "strongest_gene_effect": -2.604,
+      "is_strongly_essential": true,
+      "most_sensitive_tissues": [
+        {
+          "tissue": "intestine",
+          "min_gene_effect": -2.604
+        },
+        {
+          "tissue": "lung",
+          "min_gene_effect": -2.544
+        },
+        {
+          "tissue": "breast",
+          "min_gene_effect": -2.427
+        }
+      ]
+    },
+    "tractability": [
+      {
+        "label": "Advanced Clinical",
+        "modality": "SM"
+      },
+      {
+        "label": "Structure with Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "High-Quality Ligand",
+        "modality": "SM"
+      },
+      {
+        "label": "Druggable Family",
+        "modality": "SM"
+      },
+      {
+        "label": "Literature",
+        "modality": "PR"
+      },
+      {
+        "label": "Database Ubiquitination",
+        "modality": "PR"
+      },
+      {
+        "label": "Half-life Data",
+        "modality": "PR"
+      },
+      {
+        "label": "Small Molecule Binder",
+        "modality": "PR"
+      }
+    ],
+    "pathways": [
+      {
+        "id": "R-HSA-1433557",
+        "name": "Signaling by SCF-KIT",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-6811558",
+        "name": "PI5P, PP2A and IER3 Regulate PI3K/AKT Signaling",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-9607240",
+        "name": "FLT3 Signaling",
+        "category": "Immune System"
+      },
+      {
+        "id": "R-HSA-114604",
+        "name": "GPVI-mediated activation cascade",
+        "category": "Hemostasis"
+      },
+      {
+        "id": "R-HSA-9702518",
+        "name": "STAT5 activation downstream of FLT3 ITD mutants",
+        "category": "Disease"
+      },
+      {
+        "id": "R-HSA-909733",
+        "name": "Interferon alpha/beta signaling",
+        "category": "Immune System"
+      },
+      {
+        "id": "R-HSA-8865999",
+        "name": "MET activates PTPN11",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-1059683",
+        "name": "Interleukin-6 signaling",
+        "category": "Immune System"
+      },
+      {
+        "id": "R-HSA-109704",
+        "name": "PI3K Cascade",
+        "category": "Signal Transduction"
+      },
+      {
+        "id": "R-HSA-936964",
+        "name": "Activation of IRF3, IRF7 mediated by TBK1, IKKε (IKBKE)",
+        "category": "Immune System"
+      }
+    ],
+    "known_drugs": [
+      {
+        "chembl_id": "CHEMBL4650521",
+        "name": "BATOPROTAFIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      }
+    ]
+  }
+}

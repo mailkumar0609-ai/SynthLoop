@@ -1,0 +1,20 @@
+[
+  {
+    "rule_id": "RULE-001",
+    "target_gene": "EGFR",
+    "rule_type": "PENALIZE",
+    "condition_and_lesson": "Avoid combining Sotorasib with Erlotinib due to overlapping grade 3 rash and diarrhea toxicity; prefer selective SHP2 (PTPN11) or MET co-inhibition instead.",
+    "weight_adjustment": -0.4,
+    "created_at": "2026-12-22T18:48:07.903743+00:00",
+    "source_feedback": "Sotorasib + Erlotinib (REJECTED)"
+  },
+  {
+    "rule_id": "RULE-002",
+    "target_gene": "MET",
+    "rule_type": "BOOST",
+    "condition_and_lesson": "Combining Adagrasib with Tepotinib in KRAS G12C xenografts (H358, H2122) results in significant tumor volume reduction (68% vs 21% for Adagrasib alone) without added toxicity.",
+    "weight_adjustment": 0.4,
+    "created_at": "2026-12-22T19:22:50.832534+00:00",
+    "source_feedback": "Adagrasib + Tepotinib (VALIDATED)"
+  }
+]
